@@ -4,6 +4,8 @@ Trabalho final da disciplina **MC847 — Aprendizado Não Supervisionado** (IC/U
 
 Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/projeto.html>
 
+Andamento do trabalho e divisão das tarefas: [PLANO.md](PLANO.md).
+
 ## Estrutura
 
 ```
@@ -13,6 +15,7 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 ├── pyproject.toml                       # dependências
 ├── uv.lock                              # versões exatas, gerado pelo uv
 ├── .python-version                      # versão do Python usada (3.12)
+├── PLANO.md                             # etapas e status do trabalho
 └── README.md
 ```
 

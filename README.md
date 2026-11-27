@@ -1,0 +1,37 @@
+# MC847 — Trabalho Final: Modelos de recomendação e análise de espaços latentes
+
+Trabalho final da disciplina **MC847 — Aprendizado Não Supervisionado** (IC/UNICAMP, 2º semestre de 2026), Prof. Marcos M. Raimundo.
+
+Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/projeto.html>
+
+## Estrutura
+
+```
+.
+├── data/                                # MovieLens 100K, baixado automaticamente pelo notebook
+├── unsupervised_assignment_2s2026.ipynb # notebook preenchido e executado
+├── pyproject.toml                       # dependências
+├── uv.lock                              # versões exatas, gerado pelo uv
+├── .python-version                      # versão do Python usada (3.12)
+└── README.md
+```
+
+## Como reproduzir
+
+Pré-requisito: [uv](https://docs.astral.sh/uv/getting-started/installation/) instalado.
+
+```bash
+# 1. Criar o ambiente
+uv sync
+
+# 2. Abrir o Jupyter Lab
+uv run --with jupyter jupyter lab
+```
+
+No Jupyter, abra `unsupervised_assignment_2s2026.ipynb` e execute todas as células em ordem (*Run → Run All Cells*). Na primeira execução, o notebook baixa o MovieLens 100K para `data/`.
+
+As sementes aleatórias são fixadas com `set_seed(42)`, então as tabelas e as figuras devem sair iguais. O código roda em CPU. Se houver GPU CUDA disponível, o PyTorch a usa automaticamente, e isso pode gerar pequenas diferenças numéricas.
+
+## Dados
+
+MovieLens 100K: F. M. Harper e J. A. Konstan. *The MovieLens Datasets: History and Context*. ACM TiiS 5(4), 2015. <https://doi.org/10.1145/2827872>

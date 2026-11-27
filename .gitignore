@@ -1,0 +1,13 @@
+# Ambiente
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Dados (baixados pelo notebook)
+data/*
+!data/.gitkeep
+
+# Editor/SO
+.vscode/
+.idea/
+.DS_Store

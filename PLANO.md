@@ -22,9 +22,9 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
 | 0.1 | Repositório, ambiente uv, README | ✅ | Gabriel | Python 3.12; torch com CUDA e fallback para CPU |
-| 0.2 | Funções utilitárias comuns: CV K-fold, bootstrap de IC, métrica de lista, cronômetro | ⬜ | | |
-| 0.3 | Definir a métrica de lista: qual (P@10, HR@10 ou NDCG@10), o que conta como acerto (ex.: nota de teste ≥ 4) e quais filmes são candidatos (ex.: não avaliados no treino) | ⬜ | | Registrar aqui a decisão |
-| 0.4 | Escolher K da validação cruzada e grades de hiperparâmetros | ⬜ | | |
+| 0.2 | Funções utilitárias comuns: CV K-fold, bootstrap de IC, métrica de lista, cronômetro | ✅ | Gabriel | Seção "Protocolo experimental" do notebook. Uso: `grid_search(Modelo, {"param": [...]}, train_df)` → retreinar com o melhor → `bootstrap_test({"nome": modelo, ...}, train_df, test_df, N_USERS, N_ITEMS)` → `format_ci(tabela)`; `paired_difference(amostras, "A", "B")` compara dois modelos |
+| 0.3 | Definir a métrica de lista: qual (P@10, HR@10 ou NDCG@10), o que conta como acerto (ex.: nota de teste ≥ 4) e quais filmes são candidatos (ex.: não avaliados no treino) | ✅ | Gabriel | NDCG@10 é a principal; P@10, R@10 e HR@10 também são calculadas. Acerto: nota de teste ≥ 4. Candidatos: todos os filmes não avaliados no treino. Ranking pela nota prevista sem o clip. Usuários sem filme relevante no teste (14 de 943) ficam fora das médias. `PopularityModel` serve de referência |
+| 0.4 | Escolher K da validação cruzada e grades de hiperparâmetros | ✅ | Gabriel | K = 5 (`N_FOLDS`). As grades de cada modelo são definidas na própria tarefa. Custo medido em CPU com os padrões: MF ≈ 2,2 s/época (20 épocas ≈ 45 s → ≈ 4 min por configuração na CV), PPCA (k=10, 100 iterações) ≈ 35 s, VAE (k=10, 300 épocas) ≈ 26 s. Manter as grades pequenas (ou fazer em etapas: grossa e depois fina) |
 
 ## 1. Exploração dos dados (vai para a seção 1 do relatório)
 
@@ -42,7 +42,7 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 | 2.2 | **PCA com imputação** (`ImputedPCA`): CV de k, curva de RMSE × k, discussão sobre a distorção da imputação | ⬜ | | |
 | 2.3 | **Fatoração de matrizes** (`MatrixFactorization`): CV de k, λ_b e λ_z | ⬜ | | |
 | 2.4 | Fatoração **com × sem vieses** (`use_biases=False`): quanto vem dos efeitos aditivos e quanto das interações latentes | ⬜ | | |
-| 2.5 | **Métrica de lista** para todos os modelos que preveem nota. O menor RMSE gera as melhores listas? | ⬜ | | |
+| 2.5 | **Métrica de lista** para todos os modelos que preveem nota. O menor RMSE gera as melhores listas? | ⬜ | | Teste preliminar (sem CV, só para validar o código): Popularidade NDCG@10 ≈ 0,17 > baseline ≈ 0,08 ≫ PPCA k=5 ≈ 0,001, com RMSE parecido entre baseline e PPCA (≈ 0,94). Hipótese a investigar: o PPCA põe no topo filmes com poucas notas e média alta |
 | 2.6 | Discussões da Etapa 1 escritas no notebook | ⬜ | | |
 
 ## 3. Etapa 2: modelos probabilísticos
@@ -109,3 +109,8 @@ Anote aqui as decisões que afetam mais de uma tarefa, com data.
 | Data | Decisão | Motivo |
 |------|---------|--------|
 | 27/11 | Manter `pyproject.toml` e notebook do professor sem alterar a configuração; torch com CUDA e fallback para CPU | Reprodutibilidade igual à do enunciado; um integrante tem GPU NVIDIA |
+| 27/11 | Código novo entra em células próprias, sem mexer nas células do professor | Facilita a correção e evita divergir do código de referência |
+| 27/11 | CV com K = 5, estratificada por usuário; a 1ª aparição de cada filme fica sempre no treino do fold | Mesma lógica de `split_ratings`; os modelos são transdutivos e precisam ter visto todo usuário e todo filme |
+| 27/11 | IC por bootstrap de **usuários** no teste (1000 reamostragens, percentil 95%), pareado entre modelos | Notas do mesmo usuário são correlacionadas; o pareamento permite testar a diferença A − B |
+| 27/11 | Lista: NDCG@10, acerto = nota de teste ≥ 4, candidatos = não avaliados no treino | Definição da tarefa 1.3; o viés de popularidade dessa escolha é discutido no relatório |
+| 27/11 | O notebook é commitado **sem saídas** até a execução final (tarefa 7.1) | Diffs limpos enquanto os dois integrantes trabalham |

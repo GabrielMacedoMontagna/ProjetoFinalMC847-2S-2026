@@ -11,3 +11,11 @@ data/*
 .vscode/
 .idea/
 .DS_Store
+
+# LaTeX (arquivos auxiliares; o PDF é versionado)
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.out
+relatorio/*.fls
+relatorio/*.fdb_latexmk
+relatorio/*.synctex.gz

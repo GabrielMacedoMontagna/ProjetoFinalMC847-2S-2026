@@ -11,7 +11,9 @@
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{subcaption}
+\usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em
 
 \graphicspath{{../figures/}}
 
@@ -31,7 +33,7 @@
 \maketitle
 
 \begin{abstract}
-Comparamos, no MovieLens 100K, modelos de recomendação que fazem suposições diferentes sobre as notas: uma baseline aditiva, o PCA com imputação, a fatoração de matrizes, o PCA probabilístico (PPCA) e autoencoders variacionais (VAE) lineares e não lineares. Seguimos um protocolo único: validação cruzada com 5 folds dentro do treino, teste usado uma só vez e intervalos de confiança por bootstrap de usuários. Os vieses de usuário e de filme respondem por cerca de 91\% do ganho de RMSE da fatoração sobre a média global, e nenhum modelo de nota supera a simples recomendação por popularidade nas listas: o menor RMSE não produz as melhores listas. \res{frase sobre a Etapa 2}. \res{frase sobre os espaços latentes}. No projeto do grupo, investigamos se aumentar $\beta$ no VAE troca qualidade de reconstrução por um espaço latente mais estável e legível: \res{conclusão da Etapa 3}.
+Comparamos, no MovieLens 100K, modelos de recomendação que fazem suposições diferentes sobre as notas: uma baseline aditiva, o PCA com imputação, a fatoração de matrizes, o PCA probabilístico (PPCA) e autoencoders variacionais (VAE) lineares e não lineares. Seguimos um protocolo único: validação cruzada com 5 folds dentro do treino, teste usado uma só vez e intervalos de confiança por bootstrap de usuários. Os vieses de usuário e de filme respondem por cerca de 91\% do ganho de RMSE da fatoração sobre a média global, e nenhum modelo de nota supera a simples recomendação por popularidade nas listas: o menor RMSE não produz as melhores listas. Na Etapa 2, o PPCA e o VAE linear, com as mesmas suposições e o VAE treinado até convergir, são indistinguíveis, e o decodificador não linear sobreajusta; RMSE e NLL escolhem variâncias de ruído diferentes. Nos espaços latentes, a popularidade é a informação mais presente; o PPCA e o VAE organizam melhor gêneros e perfis de usuários, e a fatoração, melhor em RMSE, deixa menos metadados recuperáveis linearmente. No projeto do grupo, investigamos se aumentar $\beta$ no VAE troca qualidade de reconstrução por um espaço latente mais estável e legível: até $\beta = 2$, $\beta$ maior só regulariza melhor, e acima disso o espaço colapsa e perde informação sobre os metadados, o que refuta a hipótese.
 \end{abstract}
 
 % ======================================================================
@@ -100,13 +102,14 @@ com o truque da reparametrização $\z_u = \mathbf{m}_u + \mathbf{s}_u\odot\bm\e
 \section{Resultados das Etapas 1 e 2}
 % ======================================================================
 
-\paragraph{Escolha de hiperparâmetros.} Baseline: $\lambda_u = 5$, $\lambda_i = 2$, com uma superfície de validação muito plana (as cinco melhores combinações diferem em menos de 0,001, abaixo do desvio padrão entre folds, de 0,007). PCA imputado: o RMSE de validação cai de 1,002 ($k=1$) até 0,986 ($k=10$) e volta a subir (1,007 em $k=100$), com ganhos decrescentes e depois sobreajuste (Figura~\ref{fig:pca}). Fatoração com vieses: $k = 50$, $\lambda_z = 0{,}1$, $\lambda_b = 0{,}1$ (0,9295 $\pm$ 0,0065); esse ponto está na borda da grade testada, mas as quatro melhores configurações diferem em cerca de 0,002, bem abaixo da incerteza entre folds. Com $\lambda_z = 0{,}02$, o RMSE sobe para 0,94--0,96, e mais ainda com $k$ maior: sem regularização suficiente, o modelo decora o treino. Sem vieses: $k = 10$, $\lambda_z = 0{,}05$. PPCA: o menor RMSE de validação é $k = 2$, $\sigma^2 = 1{,}5$ (0,943), e a menor NLL é $k = 2$, $\sigma^2 = 1{,}0$ (1,376): \textbf{as duas escolhas não coincidem}. Para todo $\sigma^2$, o RMSE piora com $k$ maior. \res{VAE: camada oculta escolhida, sensibilidade a $\beta$ e $k$}.
+\paragraph{Escolha de hiperparâmetros.} Baseline: $\lambda_u = 5$, $\lambda_i = 2$, com uma superfície de validação muito plana (as cinco melhores combinações diferem em menos de 0,001, abaixo do desvio padrão entre folds, de 0,007). PCA imputado: o RMSE de validação cai de 1,002 ($k=1$) até 0,986 ($k=10$) e volta a subir (1,007 em $k=100$), com ganhos decrescentes e depois sobreajuste (Figura~\ref{fig:pca}). Fatoração com vieses: $k = 50$, $\lambda_z = 0{,}1$, $\lambda_b = 0{,}1$ (0,9295 $\pm$ 0,0065); esse ponto está na borda da grade testada, mas as quatro melhores configurações diferem em cerca de 0,002, bem abaixo da incerteza entre folds. Com $\lambda_z = 0{,}02$, o RMSE sobe para 0,94--0,96, e mais ainda com $k$ maior: sem regularização suficiente, o modelo decora o treino. Sem vieses: $k = 10$, $\lambda_z = 0{,}05$. PPCA: o menor RMSE de validação é $k = 2$, $\sigma^2 = 1{,}5$ (0,943), e a menor NLL é $k = 2$, $\sigma^2 = 1{,}0$ (1,376): \textbf{as duas escolhas não coincidem}. Para todo $\sigma^2$, o RMSE piora com $k$ maior. VAE: usamos os $k$ e $\sigma^2$ do PPCA, para comparar os dois com as mesmas suposições; no não linear, a validação cruzada escolheu a camada oculta de 32 unidades (contra 128).
 
 \begin{table}[t]
   \centering
   \caption{Todos os modelos no teste, com intervalos de 95\% por bootstrap de usuários. Hit@10 e NDCG@10: candidatos são os filmes não avaliados no treino; acerto é nota de teste $\geq 4$. A média global não define uma ordem e fica fora das listas.}
   \label{tab:resultados}
   \small
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{lcccc}
     \toprule
     Modelo & RMSE & MAE & NLL & Hit@10 \\
@@ -117,11 +120,11 @@ com o truque da reparametrização $\z_u = \mathbf{m}_u + \mathbf{s}_u\odot\bm\e
     PCA imputado ($k{=}10$) & 0,974 [0,950; 1,002] & 0,770 [0,751; 0,791] & --- & 0,021 [0,012; 0,030] \\
     Fatoração sem vieses ($k{=}10$) & 0,928 [0,906; 0,955] & 0,730 [0,713; 0,751] & --- & 0,447 [0,417; 0,479] \\
     Fatoração com vieses ($k{=}50$) & 0,918 [0,901; 0,936] & 0,725 [0,710; 0,739] & --- & 0,391 [0,360; 0,423] \\
-    PPCA ($k{=}2$, $\sigma^2{=}1{,}5$) & \res{} & \res{} & \res{} & \res{} \\
-    VAE linear ($k{=}2$, $\sigma^2{=}1{,}5$) & \res{} & \res{} & \res{} & \res{} \\
-    VAE não linear & \res{} & \res{} & \res{} & \res{} \\
+    PPCA ($k{=}2$, $\sigma^2{=}1{,}5$) & 0,928 [0,908; 0,952] & 0,726 [0,710; 0,741] & 1,416 [1,403; 1,432] & 0,002 [0,000; 0,005] \\
+    VAE linear ($k{=}2$, $\sigma^2{=}1{,}5$) & 0,929 [0,909; 0,952] & 0,728 [0,712; 0,743] & 1,416 [1,403; 1,431] & 0,004 [0,001; 0,009] \\
+    VAE não linear (32 ocultas) & 1,024 [0,999; 1,050] & 0,793 [0,776; 0,811] & 1,472 [1,455; 1,491] & 0,012 [0,005; 0,019] \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 \paragraph{Etapa 1: vieses, imputação e fatoração.} Os vieses explicam a maior parte do que é previsível (Tabela~\ref{tab:resultados}). Só a baseline reduz o RMSE de 1,122 para 0,935; a fatoração com vieses reduz mais 0,017 (diferença pareada de $-0{,}017$ [$-0{,}021$; $-0{,}015$]). Portanto, \textbf{cerca de 91\% do ganho vem dos efeitos aditivos} e 9\% das interações latentes, como na Aula 10. Os vieses dos filmes variam mais que os dos usuários (desvio padrão de 0,51 contra 0,37): saber qual é o filme informa mais do que saber quem avalia. Os maiores $b_i$ são clássicos muito avaliados, mas também filmes com 5 ou 6 notas, porque com $\lambda_i = 2$ um filme com 6 notas mantém 75\% do seu desvio médio. $b_u$ quase não se relaciona com atividade, idade ou gênero do usuário (Spearman de $-0{,}11$ e $-0{,}04$; médias de $-0{,}07$ e $-0{,}03$ para homens e mulheres). O PCA imputado é pior que a baseline (+0,038 [0,024; 0,055]): seus 10 componentes explicam só 15\% da variância de uma matriz quase toda constante, e sem $b_u$ ele gasta componentes para modelar a generosidade de cada usuário. Sem vieses, a fatoração perde 0,010 [0,001; 0,024] de RMSE: o produto interno absorve parte dos efeitos aditivos, com menos precisão. Retreinada com 5 sementes, a fatoração com vieses tem RMSE de $0{,}918 \pm 0{,}001$.
@@ -135,11 +138,53 @@ com o truque da reparametrização $\z_u = \mathbf{m}_u + \mathbf{s}_u\odot\bm\e
   \caption{Escolha de hiperparâmetros por validação cruzada (média $\pm$ desvio padrão entre os 5 folds).}
 \end{figure}
 
-\paragraph{Etapa 2: PPCA.} \res{RMSE do PPCA no teste comparado com a Etapa 1}. O RMSE prefere o maior $\sigma^2$ testado, e a NLL pune um $\sigma^2$ maior que o erro real: a média prevista melhora quando o prior domina (mais regularização), mas a variância preditiva fica larga demais. \res{tabela do efeito de $\sigma^2$: dp preditivo, cobertura do IC de 90\%, NLL, normas}. \res{efeito do prior: Spearman entre nº de notas do usuário, $\|\mathbf{m}_u\|$ e tr $\bm\Sigma_u$}. Estimar um vetor por usuário conhecido no treino torna o modelo transdutivo: um usuário novo exige um novo passo E (barato, em forma fechada), e usuários com poucas notas ficam perto da origem, com previsões próximas da média dos filmes.
+\paragraph{Etapa 2: PPCA.} No teste, o PPCA ($k=2$, $\sigma^2=1{,}5$) tem RMSE de 0,928, bem melhor que o PCA imputado (0,974): ajustar só as notas observadas, em vez de reconstruir entradas inventadas, faz diferença. Fica entre a baseline (diferença de $-0{,}007$ [$-0{,}016$; 0,003], não significativa; no MAE, $-0{,}013$ [$-0{,}019$; $-0{,}006$]) e a fatoração com vieses (+0,010 [0,003; 0,020]). Nas listas, é praticamente nulo (Hit@10 de 0,002): como o PCA, tem uma média por filme e nenhum viés de usuário, e filmes com poucas notas e média alta vão para o topo. O RMSE prefere o maior $\sigma^2$ testado, e a NLL pune um $\sigma^2$ maior que o erro real: a média prevista melhora um pouco quando o prior pesa mais, mas a variância preditiva fica larga demais. Escolhido pela NLL ($\sigma^2 = 1$), o modelo tem RMSE de teste quase igual (0,930) e NLL bem menor (1,360 contra 1,416).
 
-\paragraph{Etapa 2: VAE linear $\times$ PPCA, decodificador não linear e sensibilidade.} \res{VAE linear $\times$ PPCA com os mesmos $k$ e $\sigma^2$: RMSE, MAE, NLL e diferenças pareadas}. \res{decodificador não linear: melhora ou sobreajuste}. \res{sensibilidade a $\beta$ e a $k$ (Figura)}. \res{convergência: curvas de \texttt{history} e do EM}.
+A Tabela~\ref{tab:sigma} mostra o efeito de $\sigma^2$ com $k=2$ fixo. O RMSE quase não muda, mas a distribuição preditiva $\mathcal{N}(\mu_i + \mathbf{m}_u^\top\w_i,\ \sigma^2 + \w_i^\top\bm\Sigma_u\w_i)$ muda muito: com $\sigma^2 = 0{,}1$, o modelo é confiante demais (o intervalo de 90\% cobre só 45\% das notas, e a NLL vai a 5,2); com $\sigma^2 = 3$, cauteloso demais (cobre 99,5\%). O ponto calibrado fica em $\sigma^2 \approx 1$, coerente com um erro quadrático médio de cerca de 0,86. Um $\sigma^2$ maior também encolhe os vetores: com mais ruído suposto, menos da variação das notas é atribuída aos fatores. O prior age como regularização na posterior: a incerteza cai fortemente com o número de notas do usuário (Spearman de $-0{,}97$ entre o número de notas e $\mathrm{tr}\,\bm\Sigma_u$), e a norma de $\mathbf{m}_u$ cresce com ele, mais fracamente (0,20), de modo que usuários com poucas notas ficam perto da origem e recebem previsões próximas da média dos filmes (Figura~\ref{fig:prior}). Estimar um vetor por usuário conhecido no treino torna o modelo transdutivo: um usuário novo exige um novo passo E, barato e em forma fechada.
 
-\paragraph{Tempo de execução.} \res{tabela de tempos de treino e inferência}. Em complexidade, uma época do SGD custa $\mathcal{O}(|\Omega|k)$ e escala para milhões de interações, mas a implementação de referência percorre as notas num laço em Python (cerca de 2 s por época aqui); uma iteração do EM do PPCA custa $\mathcal{O}(|\Omega|k^2 + nk^3)$ em princípio (inversão de uma matriz $k\times k$ por usuário), mas a implementação de referência usa as matrizes densas $n\times m$, com custo $\mathcal{O}(nmk^2 + nk^3)$, o que já ficou caro com $k = 20$ (4 a 6 minutos por treino); o VAE desta implementação usa a matriz densa $n\times m$ a cada época, $\mathcal{O}(nmk)$, o que não caberia em memória com milhões de usuários e filmes sem amostrar mini-lotes de pares observados.
+\begin{table}[t]
+  \centering
+  \caption{PPCA com $k = 2$ e $\sigma^2$ variando (um modelo por linha, treinado em todo o treino), avaliado no teste.}
+  \label{tab:sigma}
+  \small
+  \begin{tabular}{rcccccc}
+    \toprule
+    $\sigma^2$ & dp preditivo médio & cobertura do IC 90\% & NLL & RMSE & $\|\mathbf{m}_u\|$ médio & $\|\w_i\|$ médio \\
+    \midrule
+    0,1 & 0,32 & 44,5\% & 5,201 & 0,940 & 1,31 & 1,15 \\
+    0,3 & 0,55 & 68,9\% & 1,867 & 0,934 & 1,20 & 0,73 \\
+    0,5 & 0,72 & 80,6\% & 1,476 & 0,933 & 1,17 & 0,66 \\
+    0,8 & 0,90 & 89,5\% & 1,364 & 0,930 & 1,14 & 0,60 \\
+    1,0 & 1,01 & 92,8\% & \textbf{1,360} & 0,930 & 1,12 & 0,58 \\
+    1,5 & 1,24 & 96,6\% & 1,416 & \textbf{0,928} & 1,06 & 0,53 \\
+    3,0 & 1,74 & 99,5\% & 1,618 & 0,930 & 0,89 & 0,45 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\linewidth]{ppca_prior_usuarios.png}
+  \caption{PPCA: norma da média posterior e incerteza ($\mathrm{tr}\,\bm\Sigma_u$) de cada usuário em função do número de notas no treino.}
+  \label{fig:prior}
+\end{figure}
+
+\paragraph{Etapa 2: convergência.} Com as 300 épocas padrão da classe, o ELBO dos VAEs ainda subia no fim do treino (Figura~\ref{fig:conv}). Treinando o mesmo modelo no fold 0 com 300, 1000 e 2000 épocas, o VAE linear estabiliza por volta de 1000 épocas (RMSE de validação de 0,964, 0,949 e 0,949), e passamos a usar 1000 épocas em todos os VAEs. Com 300 épocas, o VAE linear teria RMSE de teste de 0,955 e pareceria pior que o PPCA por puro treino insuficiente. O EM do PPCA converge entre 10 e 25 iterações.
+
+\paragraph{Etapa 2: VAE linear $\times$ PPCA.} Com os mesmos $k = 2$ e $\sigma^2 = 1{,}5$ e treinado até convergir, o VAE linear é indistinguível do PPCA no teste: RMSE de 0,929 contra 0,928 (diferença de 0,001 [$-0{,}001$; 0,004]) e NLL de 1,416 nos dois ($-0{,}001$ [$-0{,}003$; 0,002]). Os dois têm o mesmo modelo gerador e chegam ao mesmo resultado por caminhos diferentes (posterior exata e passo M em forma fechada, contra posterior diagonal otimizada por gradiente estocástico); com $k = 2$, a aproximação diagonal custa pouco.
+
+\paragraph{Etapa 2: decodificador não linear.} A flexibilidade extra leva a sobreajuste. A validação cruzada escolheu a camada oculta de 32 unidades, e mesmo ela fica muito pior que o VAE linear no teste (+0,094 [0,084; 0,105] de RMSE; NLL de 1,472 contra 1,416), com erro de treino de 0,740 contra 0,859. O ELBO de treino continua subindo com mais épocas ($-95{,}7$ com 300, $-91{,}0$ com 2000), enquanto o RMSE de validação piora (0,963, 1,048 e 1,103): com 300 épocas, o treino curto funcionava como uma parada antecipada.
+
+\paragraph{Etapa 2: sensibilidade.} Variando um hiperparâmetro de cada vez no VAE linear (Figura~\ref{fig:sens}), a curva em $\beta$ tem forma de U, com mínimo em $\beta = 1$ (0,944): $\beta = 0{,}1$ sobreajusta (0,956), porque o prior quase não age, e $\beta = 5$ subajusta (0,967), porque o prior domina. Como $\beta$ e $\sigma^2$ atuam pelo produto $\beta\sigma^2$, isso repete o efeito de $\sigma^2$ no PPCA. Em $k$, o melhor é $k = 2$, e mais dimensões pioram (0,956 a 0,967), como no PPCA. Com 300 épocas, a tendência em $k$ parecia oposta, outro efeito do treino incompleto. Retreinado com 5 sementes, o VAE linear tem RMSE de teste de $0{,}930 \pm 0{,}003$ e NLL de $1{,}416 \pm 0{,}002$.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{\linewidth}\includegraphics[width=\linewidth]{convergencia_vae_ppca.png}\caption{Curva de treino dos VAEs (\texttt{history}) e RMSE do PPCA por iteração do EM.}\label{fig:conv}\end{subfigure}\\[0.5em]
+  \begin{subfigure}{\linewidth}\includegraphics[width=\linewidth]{vae_sensibilidade.png}\caption{VAE linear: RMSE e NLL de validação em função de $\beta$ e de $k$.}\label{fig:sens}\end{subfigure}
+  \caption{Convergência e sensibilidade dos modelos probabilísticos.}
+\end{figure}
+
+\paragraph{Tempo de execução.} Medindo um modelo por vez, no treino inteiro e em CPU, a fatoração ($k = 50$, 20 épocas) leva 27,8 s (1,39 s por época), o PPCA ($k = 2$, 100 iterações) 9,1 s, o VAE linear (1000 épocas) 24,0 s e o não linear 26,1 s; prever a matriz inteira de $943\times1682$ notas leva 0,57 s, 0,17 s, 0,09 s e 0,24 s, respectivamente. Os números refletem mais a implementação que o algoritmo. Em complexidade, uma época do SGD custa $\mathcal{O}(|\Omega|k)$ e escala para milhões de interações, mas a implementação de referência percorre as notas num laço em Python (cerca de 2 s por época aqui); uma iteração do EM do PPCA custa $\mathcal{O}(|\Omega|k^2 + nk^3)$ em princípio (inversão de uma matriz $k\times k$ por usuário), mas a implementação de referência usa as matrizes densas $n\times m$, com custo $\mathcal{O}(nmk^2 + nk^3)$, o que já ficou caro com $k = 20$ (4 a 6 minutos por treino); o VAE desta implementação usa a matriz densa $n\times m$ a cada época, $\mathcal{O}(nmk)$, o que não caberia em memória com milhões de usuários e filmes sem amostrar mini-lotes de pares observados.
 
 % ======================================================================
 \section{Análise dos espaços latentes}
@@ -147,13 +192,51 @@ com o truque da reparametrização $\z_u = \mathbf{m}_u + \mathbf{s}_u\odot\bm\e
 
 Para comparar os espaços, treinamos o PCA imputado, a fatoração, o PPCA e o VAE linear com o mesmo $k = 10$ (os demais hiperparâmetros vêm da validação cruzada). Os filmes do VAE são as linhas da matriz $\mathbf{W}$ do decodificador linear. Os espaços são invariantes a rotação (e, nos determinísticos, a escala), então não comparamos eixos diretamente: usamos projeções 2D (PCA, que preserva a geometria global, e t-SNE \cite{vandermaaten2008}, que preserva vizinhanças) e medidas invariantes.
 
-\paragraph{Visualização.} \res{Figura com projeções PCA e t-SNE dos quatro modelos, coloridas por idade (usuários), popularidade e gênero (filmes), e comentário}. Seguindo a Aula 8, não interpretamos distâncias entre grupos nem tamanhos de grupos no t-SNE, e conferimos o efeito da perplexidade (5, 30 e 100).
+\paragraph{Visualização.} Nas projeções (Figura~\ref{fig:latpop}), nenhum espaço mostra grupos visíveis de gênero, e a informação mais visível é a popularidade. No PCA imputado, ela varia ao longo do primeiro eixo. Na fatoração, os filmes pouco avaliados ficam no centro, encolhidos pela regularização, e os populares na periferia. No t-SNE do PCA imputado, do PPCA e do VAE, os filmes com pouquíssimas notas formam ilhas separadas; um aparente grupo de dramas no t-SNE do PPCA coincide com essa ilha de filmes raros (drama é só o gênero mais comum). Seguindo a Aula 8, não interpretamos distâncias entre ilhas nem tamanhos; o padrão radial da fatoração se mantém com perplexidades de 5, 30 e 100, e os filamentos curtos que aparecem com 5 são típicos de uma perplexidade baixa demais. Nos usuários, a cor por idade não mostra gradiente em nenhum espaço.
 
-\paragraph{Medição sem vazamento.} Treinamos modelos lineares sobre os vetores originais de dimensão $k$: Ridge (com $\alpha$ escolhido por validação interna) para variáveis contínuas, com $R^2$, e regressão logística para categorias, com ROC-AUC, sempre por validação cruzada com 5 folds, com a padronização ajustada dentro de cada fold. Duas referências calibram os números: vetores de ruído aleatório (que devem dar $R^2\approx 0$ e AUC $\approx 0{,}5$) e um modelo que só vê a popularidade do filme (ou o número de notas do usuário), para separar o que o espaço sabe além da popularidade. \res{Tabela de $R^2$ e AUC por modelo e metadado, com as referências}. \res{Spearman entre $\|\w_i\|$ e o número de notas}.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{latente_filmes_popularidade.png}
+  \caption{Espaço latente dos filmes ($k=10$) nos quatro modelos, projetado por PCA (acima) e t-SNE (abaixo) e colorido por $\log(1+\text{nº de notas})$.}
+  \label{fig:latpop}
+\end{figure}
 
-\paragraph{Comparação entre espaços.} Usamos duas medidas que dispensam alinhamento: a sobreposição (Jaccard) dos 10 vizinhos mais próximos por cosseno de cada ponto e a correlação de Spearman entre as distâncias de cosseno de todos os pares de pontos. Calculamos ambas para todos os filmes, para os filmes com pelo menos 50 notas (cujos vetores são mais bem determinados) e para os usuários. \res{Figura com as matrizes de Jaccard e de correlação, e o Jaccard esperado entre espaços aleatórios}. \res{vizinhos de filmes conhecidos em cada espaço}.
+\paragraph{Medição sem vazamento.} Treinamos modelos lineares sobre os vetores originais de dimensão $k$: Ridge (com $\alpha$ escolhido por validação interna) para variáveis contínuas, com $R^2$, e regressão logística para categorias, com ROC-AUC, sempre por validação cruzada com 5 folds, com a padronização ajustada dentro de cada fold. Duas referências calibram os números: vetores de ruído aleatório (que devem dar $R^2\approx 0$ e AUC $\approx 0{,}5$) e um modelo que só vê a popularidade do filme (ou o número de notas do usuário), para separar o que o espaço sabe além da popularidade (Tabela~\ref{tab:probe}).
 
-\paragraph{Discussão.} \res{que informação cada espaço organiza melhor; os modelos lineares e não lineares aproximam os mesmos vizinhos?}
+A popularidade é recuperável linearmente no PCA imputado ($R^2$ de 0,62), mas pouco nos outros. Isso não significa que a informação esteja ausente: na fatoração, a \emph{norma} de $\w_i$ tem Spearman de 0,75 com o número de notas (0,86 no PCA imputado), como na Aula 10, mas a norma não é uma função linear das coordenadas; no PPCA e no VAE, a relação quase some (0,15 e 0,14), porque a média de cada filme fica em $\mu_i$, fora dos vetores. Todos os espaços recuperam gêneros acima do ruído; o PCA imputado, o PPCA e o VAE superam também a referência de popularidade, e a fatoração fica abaixo dela. Os gêneros mais bem recuperados são Children's (0,82 no VAE) e Horror (0,78 no PCA); Comedy é o mais difícil. Nos usuários, como previsto, o sinal é fraco, mas fica acima das duas referências em todos os modelos.
+
+\begin{table}[t]
+  \centering
+  \caption{Metadados não usados no treino, recuperados por modelos lineares sobre os vetores originais ($k=10$), com validação cruzada de 5 folds. $R^2$ (Ridge) e ROC-AUC (regressão logística; para os gêneros, média sobre os 15 gêneros com pelo menos 40 filmes).}
+  \label{tab:probe}
+  \small
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lccc|ccc}
+    \toprule
+    & \multicolumn{3}{c|}{Filmes} & \multicolumn{3}{c}{Usuários} \\
+    Espaço & $R^2$ popularidade & $R^2$ ano & AUC gêneros & $R^2$ idade & AUC gênero (F) & AUC \emph{student} \\
+    \midrule
+    PCA imputado & 0,615 & 0,116 & 0,706 & 0,054 & 0,641 & 0,609 \\
+    Fatoração & 0,020 & 0,048 & 0,597 & 0,031 & 0,614 & 0,556 \\
+    PPCA & 0,132 & 0,156 & 0,679 & 0,091 & 0,690 & 0,581 \\
+    VAE linear & 0,183 & 0,150 & 0,667 & 0,082 & 0,661 & 0,562 \\
+    \midrule
+    Ruído aleatório & $-0{,}004$ & $-0{,}007$ & 0,516 & $-0{,}010$ & 0,472 & 0,499 \\
+    Só popularidade / nº de notas & 1,000 & 0,003 & 0,622 & 0,006 & 0,564 & 0,527 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\paragraph{Comparação entre espaços.} Usamos duas medidas que dispensam alinhamento: a sobreposição (Jaccard) dos 10 vizinhos mais próximos por cosseno de cada ponto e a correlação de Spearman entre as distâncias de cosseno de todos os pares de pontos. Calculamos ambas para todos os filmes, para os filmes com pelo menos 50 notas (cujos vetores são mais bem determinados) e para os usuários (Figura~\ref{fig:comp}). Os vizinhos exatos coincidem pouco: o Jaccard médio entre modelos fica entre 0,01 e 0,14, contra 0,003 entre dois espaços aleatórios. As distâncias concordam bem mais: nos filmes com pelo menos 50 notas, a correlação é de 0,81 entre o PPCA e o VAE linear, de 0,46 a 0,52 entre eles e a fatoração, e de 0,38 a 0,51 com o PCA imputado. O par mais parecido, nos filmes e nos usuários, é o PPCA e o VAE linear, que têm o mesmo modelo gerador. Nos usuários, a fatoração é a mais diferente (0,28 a 0,29), provavelmente porque é o único modelo com viés de usuário: a generosidade, que nos outros fica nos vetores, nela fica em $b_u$. Os vizinhos de filmes conhecidos ilustram o quadro: os de Star Wars são as continuações em todos os modelos, mas os de Toy Story são pouco coerentes em todos.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{latente_comparacao_espacos.png}
+  \caption{Comparação entre os espaços: Jaccard dos 10 vizinhos mais próximos por cosseno (acima) e correlação de Spearman das distâncias de cosseno (abaixo). \res{no painel de todos os filmes, refazer após excluir os vetores nulos}.}
+  \label{fig:comp}
+\end{figure}
+
+\paragraph{Discussão.} O PCA imputado organiza sobretudo a popularidade e, por arrastamento, os gêneros associados a ela. O PPCA e o VAE linear organizam melhor o gênero dos filmes e o perfil dos usuários, com espaços quase equivalentes entre si. A fatoração guarda a popularidade na norma dos vetores e os efeitos aditivos nos vieses, e deixa menos informação de metadados recuperável linearmente, embora seja o melhor modelo em RMSE: prever bem a nota e organizar o espaço de forma legível não andam juntos. Os modelos lineares não aproximam os mesmos vizinhos exatos, mas concordam na geometria em larga escala; o decodificador não linear não gera vetores de filmes, e, como sobreajusta, não o usamos nesta comparação.
 
 % ======================================================================
 \section{Projeto do grupo: $\beta$ e a estrutura do espaço latente no VAE}
@@ -171,15 +254,26 @@ Para comparar os espaços, treinamos o PCA imputado, a fatoração, o PPCA e o V
 
 \paragraph{Implementação.} Usamos a classe \texttt{VAE} do notebook sem alterações, variando o argumento \texttt{beta}; os 21 treinos rodam em paralelo, cada um com a própria semente. As medidas de estrutura reaproveitam as funções da análise dos espaços latentes (Seção 4).
 
-\paragraph{Resultados.} \res{Figura com as medidas em função de $\beta$ e tabela de tendências (Spearman com $\beta$)}. \res{KL por dimensão para alguns valores de $\beta$}.
+\paragraph{Resultados.} A Figura~\ref{fig:beta} resume as medidas em função de $\beta$ (média $\pm$ desvio padrão entre as 3 sementes). O RMSE de validação tem forma de U, com mínimo em $\beta = 2$ (0,945): com $\beta = 0{,}1$, o modelo sobreajusta (1,073), e com $\beta = 8$, subajusta (0,985). As 10 dimensões continuam ativas até $\beta = 2$; com $\beta = 4$, são 9,3 em média, e com $\beta = 8$, só 1,7, embora a KL total caia de forma contínua (de 14,8 para 0,14). A estabilidade entre sementes sobe com $\beta$ até o colapso: o ARI do K-means vai de 0,20 ($\beta = 0{,}1$) a 0,51 ($\beta = 4$), e o Jaccard dos vizinhos, de 0,05 a 0,21 ($\beta = 2$); com $\beta = 8$, ambos caem (0,35 e 0,06). As medidas de metadados ficam estáveis até $\beta = 2$, com máximo em $\beta = 1$ (AUC do gênero de 0,66; $R^2$ da idade de 0,07), e caem com $\beta \geq 4$ (0,55 e $-0{,}005$ com $\beta = 8$). O Hit@10 de validação segue outra direção: é máximo com $\beta$ pequeno (0,049 com $\beta = 0{,}25$) e quase zero com $\beta \geq 2$.
 
-\paragraph{Previsto $\times$ observado.} \res{para cada previsão, confirmada ou refutada, e o que isso ensina sobre a previsão e sobre o espaço latente}.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{etapa3_beta_vae.png}
+  \caption{Projeto do grupo: VAE linear ($k = 10$, $\sigma^2 = 1{,}5$) com $\beta$ variando, medido na validação do fold 0 (média $\pm$ desvio padrão entre 3 sementes). Linha pontilhada: $\beta = 1$.}
+  \label{fig:beta}
+\end{figure}
+
+\paragraph{Previsto $\times$ observado.} (1) \emph{Em parte.} A piora com $\beta < 1$ (sobreajuste) se confirma, mas com $k = 10$ o ótimo se desloca para $\beta = 2$, e a piora monótona só começa a partir daí: mais dimensões pedem mais regularização. (2) \emph{Sim, mas como um limiar}: as dimensões resistem até $\beta = 2$ e colapsam quase juntas entre 4 e 8, o que indica um espaço de usuários com muitas dimensões fracas e nenhuma dominante. (3) \emph{Em parte}: a estabilidade sobe até $\beta = 2$--4 e cai quando o espaço colapsa. (4) \emph{Até $\beta = 2$, sim; para $\beta \geq 4$, não}.
+
+Pelos critérios definidos antes do experimento: (a) o mecanismo de colapso opera, mas só com $\beta \geq 4$; (b) até $\beta = 2$, estabilidade e RMSE melhoram juntos, então não há troca, só regularização melhor, e a troca de reconstrução por estabilidade aparece apenas entre $\beta = 2$ e 4; (c) com $\beta \geq 4$, a informação sobre os metadados cai claramente. Pelo critério (c), \textbf{a hipótese de que $\beta$ maior produz um espaço mais legível é refutada}: o espaço fica mais simples e, no ARI, mais estável, mas menos informativo, e com $\beta = 8$ até a estabilidade cai.
+
+\paragraph{O que aprendemos.} Sobre a previsão: a escolha de $\beta$ depende de $k$, e um prior um pouco mais forte que o do ELBO ($\beta = 2$, ou seja, $\beta\sigma^2 = 3$) melhora o RMSE quando há dimensões de sobra; as listas, mais uma vez, preferem o contrário. Sobre o espaço latente: a estabilidade entre sementes é baixa em todos os casos (ARI $\leq 0{,}51$, Jaccard $\leq 0{,}21$), então grupos e vizinhos de usuários desses espaços não devem ser lidos como estruturas fixas; e, com um prior mais forte, a norma de $\mathbf{m}_u$ passa a refletir a quantidade de informação do usuário (Spearman com o número de notas de 0,04 com $\beta = 0{,}1$ para 0,76 com $\beta = 2$), como no PPCA.
 
 % ======================================================================
 \section{Conclusões}
 % ======================================================================
 
-\paragraph{Principais achados.} (1) Os vieses de usuário e de filme explicam cerca de 91\% do ganho de RMSE; as interações latentes acrescentam pouco ao erro de nota, mas são elas que permitem listas diferentes para cada pessoa. (2) Imputar as ausências pela média faz o PCA reconstruir uma matriz inventada e perder até para a baseline. (3) O menor RMSE não produz as melhores listas: nenhum modelo de nota vence a popularidade, e a fatoração sem vieses tem RMSE pior, mas listas melhores e mais personalizadas que a com vieses. (4) No PPCA, RMSE e NLL escolhem $\sigma^2$ diferentes. \res{achados da Etapa 2, dos espaços latentes e da Etapa 3}.
+\paragraph{Principais achados.} (1) Os vieses de usuário e de filme explicam cerca de 91\% do ganho de RMSE; as interações latentes acrescentam pouco ao erro de nota, mas são elas que permitem listas diferentes para cada pessoa. (2) Imputar as ausências pela média faz o PCA reconstruir uma matriz inventada e perder até para a baseline. (3) O menor RMSE não produz as melhores listas: nenhum modelo de nota vence a popularidade, e a fatoração sem vieses tem RMSE pior, mas listas melhores e mais personalizadas que a com vieses. (4) No PPCA, RMSE e NLL escolhem $\sigma^2$ diferentes: o RMSE olha só a média prevista, e a NLL também cobra a calibração, que é boa com $\sigma^2 \approx 1$. (5) Com as mesmas suposições e treinado até convergir, o VAE linear é indistinguível do PPCA; sem verificar a convergência, teríamos atribuído ao VAE uma desvantagem que vinha de treino insuficiente. O decodificador não linear sobreajusta. (6) A popularidade é a informação mais presente nos espaços latentes, às vezes só na norma dos vetores; o PPCA e o VAE organizam melhor os gêneros e o perfil dos usuários, e a fatoração, melhor em RMSE, é a que deixa menos metadados recuperáveis linearmente. (7) Aumentar $\beta$ não torna o espaço mais legível: até $\beta = 2$ é só uma regularização melhor, e acima disso o espaço colapsa e perde informação.
 
 \paragraph{Limitações.} O aprendizado é transdutivo: nenhum modelo atende usuários ou filmes novos sem novo treino. A ausência não é aleatória, e o teste herda o mesmo viés de seleção do treino: o RMSE mede o erro nas células observadas, e as métricas de lista, com os filmes não avaliados contados como irrelevantes, favorecem filmes populares. Algumas escolhas de hiperparâmetros ficaram na borda das grades (fatoração e PPCA), embora as diferenças estivessem dentro da incerteza entre folds. O $\sigma^2$ fixo supõe ruído igual para todas as notas, que são discretas e limitadas. Os intervalos de confiança refletem a variação entre usuários do teste, mas não a variação devida à semente, que medimos à parte e que é maior nas métricas de lista.
 

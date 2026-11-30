@@ -44,22 +44,22 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 | 2.3b | *(Opcional)* **Estender a grade da fatoração**: k ∈ {50, 100} × λ_z ∈ {0,1; 0,2; 0,3}, λ_b = 0,1 | ⬜ | | O melhor ponto da CV (k=50, λ_z=0,1, val RMSE 0,9295 ± 0,0065) ficou na **borda** da grade. As 4 melhores configurações diferem em ~0,002, bem abaixo do dp entre folds (~0,007), então o ganho esperado é pequeno. Custo: ~5–7 min (6 processos) + mais tempo na execução final. **Fazer antes da 4.x (espaço latente)**, que usa a fatoração final; se feito depois, refazer a 4.x. GPU não ajuda: o SGD é um loop em Python na CPU |
 | 2.4 | Fatoração **com × sem vieses** (`use_biases=False`): quanto vem dos efeitos aditivos e quanto das interações latentes | ✅ | Gabriel | Sem vieses: k=10, λ_z=0,05, RMSE 0,928 (+0,010 [0,001; 0,024]). **91% do ganho de RMSE vem dos vieses** (média→vieses 0,186; vieses→fatores 0,017) |
 | 2.5 | **Métrica de lista** para todos os modelos que preveem nota. O menor RMSE gera as melhores listas? | ✅ | Gabriel | **Não**: Popularidade Hit@10 0,64 > MF sem vieses 0,45 > MF com vieses 0,39 > baseline 0,28 ≫ PCA 0,02. A MF sem vieses tem RMSE pior mas lista melhor e mais personalizada (485 filmes distintos vs 93). Média global fica fora das listas (`skip_lists`): prevê a mesma nota para tudo |
-| 2.6 | **Robustez a sementes**: retreinar o melhor modelo de cada tipo com 5 sementes e reportar a variação de RMSE e Hit@10 | 🟡 | Gabriel | Feito para a MF com vieses (5 sementes): RMSE 0,918 ± 0,001; Hit@10 0,369 ± 0,018 (semente 42 é a mais favorável). Falta repetir para PPCA/VAE na Etapa 2 |
+| 2.6 | **Robustez a sementes**: retreinar o melhor modelo de cada tipo com 5 sementes e reportar a variação de RMSE e Hit@10 | ✅ | Gabriel | MF: RMSE 0,918 ± 0,001, Hit@10 0,369 ± 0,018; VAE linear: RMSE 0,930 ± 0,003 |
 | 2.7 | Discussões da Etapa 1 escritas no notebook | ✅ | Gabriel | Hipóteses antes de cada tarefa + discussões 1.1, 1.2 e 1.3 no notebook |
 
 ## 3. Etapa 2: modelos probabilísticos
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 3.1 | **PPCA** (EM em matriz esparsa): CV de k e σ²; RMSE, MAE e NLL; o menor RMSE coincide com a melhor NLL? | 🟡 | Gabriel | Código no notebook; rodando — Rodar a CV com `sort_by="val_rmse_mean"` e com `sort_by="val_nll_mean"` e comparar as escolhas (Aula 5: NLL de validação estima a log-densidade preditiva) |
+| 3.1 | **PPCA** (EM em matriz esparsa): CV de k e σ²; RMSE, MAE e NLL; o menor RMSE coincide com a melhor NLL? | ✅ | Gabriel | RMSE: k=2, σ²=1,5; NLL: k=2, σ²=1,0 (não coincidem). Teste: RMSE 0,928, NLL 1,416 (escolhido pela NLL: 0,930 / 1,360). σ²≈1 calibrado (cobertura de 92,8% do IC 90%). tr Σ_u × nº de notas: Spearman −0,97 |
 | 3.1b | *(Opcional)* **Rever a grade do PPCA**: expandir na direção do ótimo e/ou reduzir o custo | ⬜ | | Grade atual: k ∈ {2, 5, 10, 20} × σ² ∈ {0,5; 0,8; 1,0; 1,5}. O melhor RMSE (k=2, σ²=1,5; val 0,943 ± 0,007) ficou na **borda** (menor k, maior σ²); a melhor NLL é k=2, σ²=1,0 (1,376). **Expandir**: k ∈ {1, 2, 3} e σ² ∈ {2; 3} (k pequeno custa ~11 s por treino). **Reduzir**: tirar k=20 (4–6,5 min por treino, a maior parte dos 25 min da CV) e σ²=0,5 (sempre o pior). Se mudar o k/σ² escolhido, refazer 3.2–3.7 e a 4.x, que usam o ponto do PPCA |
-| 3.2 | **VAE linear × PPCA** com os mesmos k e σ² (RMSE, MAE e NLL no teste) | 🟡 | Gabriel | Código no notebook; rodando |
-| 3.3 | **VAE não linear** (camada oculta com Tanh): melhora ou sobreajusta? | 🟡 | Gabriel | Código no notebook; rodando |
-| 3.4 | **Sensibilidade**: variar um hiperparâmetro de cada vez (β, σ² ou k) | 🟡 | Gabriel | Código no notebook; rodando — Aula 7: no treino, β e σ² só atuam pelo produto βσ², então variar β com σ² fixo equivale a variar σ². Sugestão: variar β e k, e explicar isso no relatório (a NLL de avaliação ainda depende de σ² sozinho) |
-| 3.5 | **Convergência**: curvas de `history` do VAE e do EM do PPCA | 🟡 | Gabriel | Código no notebook; rodando |
-| 3.6 | **Tempo** de treino e de inferência: fatoração (SGD), PPCA, VAE linear e não linear. O que escalaria para milhões de interações? | 🟡 | Gabriel | Código no notebook; rodando |
-| 3.7 | Tabela final com todos os modelos no teste, com IC: RMSE, MAE, NLL e métrica de lista | 🟡 | Gabriel | Código no notebook; rodando |
-| 3.8 | Discussões da Etapa 2 escritas no notebook | 🟡 | Gabriel | Código no notebook; rodando |
+| 3.2 | **VAE linear × PPCA** com os mesmos k e σ² (RMSE, MAE e NLL no teste) | ✅ | Gabriel | Com 1000 épocas: VAE linear ≈ PPCA (RMSE 0,929 vs 0,928; NLL 1,416 vs 1,416; diferenças não significativas) |
+| 3.3 | **VAE não linear** (camada oculta com Tanh): melhora ou sobreajusta? | ✅ | Gabriel | Sobreajusta: camada oculta 32 (CV), teste RMSE 1,024 (+0,094 vs linear); ELBO sobe e val piora com mais épocas |
+| 3.4 | **Sensibilidade**: variar um hiperparâmetro de cada vez (β, σ² ou k) | ✅ | Gabriel | β: U com mínimo em 1 (k=2); k: melhor k=2, mais dimensões pioram. `figures/vae_sensibilidade.png` |
+| 3.5 | **Convergência**: curvas de `history` do VAE e do EM do PPCA | ✅ | Gabriel | VAE com 300 épocas (padrão) **não convergia** → `VAE_EPOCHS = 1000` (linear estabiliza). EM converge em 10–25 iterações. `figures/convergencia_vae_ppca.png` |
+| 3.6 | **Tempo** de treino e de inferência: fatoração (SGD), PPCA, VAE linear e não linear. O que escalaria para milhões de interações? | ✅ | Gabriel | Treino: MF 27,8 s; PPCA (k=2) 9,1 s; VAE linear 24,0 s; não linear 26,1 s. PPCA com k=20: 4–6 min por treino |
+| 3.7 | Tabela final com todos os modelos no teste, com IC: RMSE, MAE, NLL e métrica de lista | ✅ | Gabriel | Tabela no notebook e na Tabela 1 do relatório |
+| 3.8 | Discussões da Etapa 2 escritas no notebook | ✅ | Gabriel | Discussões 2.1 e 2.2 no notebook |
 
 ## 4. Análise dos espaços latentes (Tarefa 2.3)
 
@@ -67,12 +67,12 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 4.1 | Extrair os vetores de usuários (z_u) e de filmes (w_i) de cada modelo | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão |
-| 4.2 | Projeções 2D com PCA e t-SNE, coloridas por metadados (idade, gênero, ocupação; gêneros, ano, popularidade) | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão — Aula 8: testar mais de uma perplexidade; não concluir nada de distância entre clusters nem de tamanho de cluster; ruído pode virar "cluster" |
-| 4.3 | Medição **sem vazamento** (CV): Ridge → R² para variáveis contínuas; LogisticRegression → ROC-AUC para categorias | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão |
-| 4.4 | Comparação entre espaços: correlação de distâncias e Jaccard dos k vizinhos mais próximos de cada filme (ou alinhamento de Procrustes) | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão — Aula 10: os eixos não têm significado (invariância a rotação); usar cosseno para vizinhos. A norma de w_i acompanha o número de notas (Spearman 0,87 na aula), então vale medir isso aqui e não confundir norma com qualidade (a aprovação está em b_i) |
+| 4.1 | Extrair os vetores de usuários (z_u) e de filmes (w_i) de cada modelo | ✅ | Gabriel | k=10 nos quatro modelos |
+| 4.2 | Projeções 2D com PCA e t-SNE, coloridas por metadados (idade, gênero, ocupação; gêneros, ano, popularidade) | ✅ | Gabriel | Popularidade é o mais visível; ilhas de filmes raros no t-SNE; sem gradiente de idade |
+| 4.3 | Medição **sem vazamento** (CV): Ridge → R² para variáveis contínuas; LogisticRegression → ROC-AUC para categorias | ✅ | Gabriel | Popularidade: R² 0,62 só no PCA (na MF, está na norma: Spearman 0,75); gêneros: PCA 0,71, PPCA 0,68, VAE 0,67 > só popularidade 0,62 > MF 0,60 |
+| 4.4 | Comparação entre espaços: correlação de distâncias e Jaccard dos k vizinhos mais próximos de cada filme (ou alinhamento de Procrustes) | ✅ | Gabriel | PPCA ≈ VAE (corr. distâncias 0,81); Jaccard 0,01–0,14 (aleatório 0,003). **Bug corrigido**: vetores nulos davam NaN no painel "filmes (todos)"; refazer na execução final |
 | 4.6 | **Estabilidade entre sementes**: treinar o mesmo modelo com sementes diferentes e medir o Jaccard dos vizinhos e o cosseno dos fatores alinhados | 🟡 | Gabriel | Coberto pela Etapa 3 só para o VAE linear (ARI e Jaccard entre 3 sementes, por β); para os outros modelos, não implementado — Aula 10: "No trabalho final, repitam o teste nos seus" |
-| 4.5 | Discussão: que informação cada espaço organiza melhor? | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão |
+| 4.5 | Discussão: que informação cada espaço organiza melhor? | ✅ | Gabriel | Discussão no notebook e na Seção 4 do relatório |
 
 ## 5. Etapa 3: projeto do grupo
 
@@ -80,9 +80,9 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 |---|--------|--------|-------|-------|
 | 5.1 | Escolher a investigação (sugestões A: IPW/ausência não aleatória · B: metadados no prior · C: geometria da compatibilidade · D: β-VAE e estrutura latente · ou outra) | ✅ | Gabriel | Sugestão D: β-VAE e estrutura do espaço latente dos usuários |
 | 5.2 | Escrever **antes de rodar**: pergunta, hipótese, experimento (referência × mudança), previsão e o que refutaria a hipótese | ✅ | Gabriel | No notebook (Tarefa 3.1) e na Seção 5 do relatório, escritas antes de rodar |
-| 5.3 | Implementar | 🟡 | Gabriel | Código escrito (não testado): 7 valores de β × 3 sementes, fold 0 da CV |
-| 5.4 | Rodar seguindo o protocolo (CV, IC) | ⬜ | | |
-| 5.5 | Comparar o que foi previsto com o que foi observado; o que isso ensina sobre a previsão e sobre o espaço latente | ⬜ | | |
+| 5.3 | Implementar | ✅ | Gabriel | 7 β × 3 sementes no fold 0; dimensões ativas, KL, probes, ARI/Jaccard entre sementes |
+| 5.4 | Rodar seguindo o protocolo (CV, IC) | ✅ | Gabriel | U em β com mínimo em 2 (k=10); colapso só com β ≥ 4; estabilidade sobe até β=2–4; metadados caem com β ≥ 4 |
+| 5.5 | Comparar o que foi previsto com o que foi observado; o que isso ensina sobre a previsão e sobre o espaço latente | ✅ | Gabriel | Hipótese de "mais legível" **refutada** pelo critério (c). Notebook e Seção 5 do relatório |
 
 ## 6. Relatório (PDF, 10 a 15 páginas de conteúdo)
 
@@ -91,12 +91,12 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 | 6.0 | Escolher a ferramenta (LaTeX/Overleaf, Docs...) e montar o esqueleto | — | ✅ | Gabriel | LaTeX em `relatorio/relatorio.tex` (pdflatex/latexmk instalados). Pendências marcadas com `\res{...}`: `grep -n '\\res{' relatorio/relatorio.tex` |
 | 6.1 | Problema, dados e protocolo | ~1 p. | ✅ | Gabriel | Rascunho completo |
 | 6.2 | Modelos e suposições (baseline, PCA, fatoração, PPCA, VAE; determinístico × probabilístico) | 2–3 p. | ✅ | Gabriel | Rascunho completo |
-| 6.3 | Resultados das Etapas 1 e 2 | 3–4 p. | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
-| 6.4 | Análise dos espaços latentes | 2–3 p. | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
-| 6.5 | Projeto do grupo | ~3 p. | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
-| 6.6 | Conclusões (achados, limitações, próximos passos) | ~1 p. | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
-| 6.7 | Referências: MovieLens, Schnabel et al. 2016, Rendle et al. 2020, bibliotecas usadas... | — | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
-| 6.8 | Revisão final (páginas, figuras legíveis, tabelas com IC) | — | ⬜ | | |
+| 6.3 | Resultados das Etapas 1 e 2 | 3–4 p. | ✅ | Gabriel | Escrita com os resultados |
+| 6.4 | Análise dos espaços latentes | 2–3 p. | ✅ | Gabriel | Escrita com os resultados |
+| 6.5 | Projeto do grupo | ~3 p. | ✅ | Gabriel | Escrita com os resultados |
+| 6.6 | Conclusões (achados, limitações, próximos passos) | ~1 p. | ✅ | Gabriel | Escrita com os resultados |
+| 6.7 | Referências: MovieLens, Schnabel et al. 2016, Rendle et al. 2020, bibliotecas usadas... | — | ✅ | Gabriel | 14 referências no relatório (thebibliography) |
+| 6.8 | Revisão final (páginas, figuras legíveis, tabelas com IC) | — | ⬜ | Gabriel | Falta: nomes/RAs, declaração de uso de ferramentas, painel "filmes (todos)" da Fig. de comparação após a execução final, compilar e conferir 10–15 páginas |
 
 ## 7. Entrega
 

@@ -1,0 +1,208 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}}
+
+% Marcador de pendência: tudo que depende de resultados ainda não obtidos.
+% Para listar o que falta: grep -n "\\res{" relatorio.tex
+\newcommand{\res}[1]{\textcolor{red}{[RESULTADO: #1]}}
+\newcommand{\R}{\mathbf{R}}
+\newcommand{\z}{\mathbf{z}}
+\newcommand{\w}{\mathbf{w}}
+
+\title{Modelos de recomendação e análise de espaços latentes\\[0.3em]
+\large MC847 --- Aprendizado Não Supervisionado --- Trabalho Final}
+\author{\textcolor{red}{[NOME 1 (RA)]} \and \textcolor{red}{[NOME 2 (RA)]}}
+\date{30 de novembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Comparamos, no MovieLens 100K, modelos de recomendação que fazem suposições diferentes sobre as notas: uma baseline aditiva, o PCA com imputação, a fatoração de matrizes, o PCA probabilístico (PPCA) e autoencoders variacionais (VAE) lineares e não lineares. Seguimos um protocolo único: validação cruzada com 5 folds dentro do treino, teste usado uma só vez e intervalos de confiança por bootstrap de usuários. Os vieses de usuário e de filme respondem por cerca de 91\% do ganho de RMSE da fatoração sobre a média global, e nenhum modelo de nota supera a simples recomendação por popularidade nas listas: o menor RMSE não produz as melhores listas. \res{frase sobre a Etapa 2}. \res{frase sobre os espaços latentes}. No projeto do grupo, investigamos se aumentar $\beta$ no VAE troca qualidade de reconstrução por um espaço latente mais estável e legível: \res{conclusão da Etapa 3}.
+\end{abstract}
+
+% ======================================================================
+\section{Problema, dados e protocolo}
+% ======================================================================
+
+\paragraph{Problema.} Temos uma matriz de notas $\R \in \{1,\dots,5\}^{n\times m}$, com $n = 943$ usuários e $m = 1682$ filmes, da qual observamos só o conjunto $\Omega$ de pares $(u,i)$ avaliados. Queremos prever as notas $r_{ui}$ com $(u,i)\notin\Omega$. Todos os modelos partem da forma geral
+\begin{equation}
+  r_{ui} = \mu + b_u + b_i + f(\z_u, \w_i) + \epsilon_{ui},
+  \label{eq:geral}
+\end{equation}
+em que $\mu$ é a média global, $b_u$ e $b_i$ são os vieses do usuário e do filme, $\z_u, \w_i \in \mathbb{R}^k$ são vetores latentes e $f$ mede a compatibilidade entre eles (em geral, $\z_u^\top\w_i$). Nem todo modelo usa todos os termos. O aprendizado é \emph{transdutivo}: um usuário é só um índice, e cada usuário e cada filme do treino recebe parâmetros próprios. Por isso, nenhum modelo generaliza para usuários ou filmes novos sem novo treino.
+
+\paragraph{Dados.} O MovieLens 100K \cite{harper2015} tem 100.000 notas inteiras (densidade de 6,3\%). A nota média é 3,53 (desvio padrão de 1,13), e a distribuição é assimétrica: 4 é a nota mais comum (34\%), e as notas 1 e 2 somam 17\% (Figura~\ref{fig:eda}). O usuário mediano tem 65 notas (mínimo de 20), mas o filme mediano tem só 27, e 20\% dos filmes têm menos de 5 notas. Os usuários são majoritariamente do gênero masculino (71\%), com idade mediana de 31 anos e 21 ocupações (\emph{student} é a mais comum, com 196 usuários). Os filmes concentram-se entre 1993 e 1998, e metade deles tem mais de um dos 19 gêneros.
+
+\paragraph{A ausência não é aleatória.} A popularidade é muito concentrada: os 10\% filmes mais avaliados recebem 43\% das notas (Gini de 0,63). A correlação de Spearman entre o número de notas de um filme e sua nota média é 0,50 (Figura~\ref{fig:eda}, direita). Isso é compatível com seleção (as pessoas avaliam o que escolheram ver e esperam gostar) e também com qualidade (filmes bons atraem público), e só com as notas observadas não é possível separar as duas explicações \cite{marlin2007}. Entre os usuários, atividade e generosidade quase não se relacionam (Spearman de $-0{,}06$). O conjunto de teste herda essa seleção: um filme qualquer tem, em média, 48 notas no treino, mas os filmes que aparecem no teste têm, em média, 136. Assim, o RMSE mede o erro nas células observadas, dominadas por filmes populares, e não nas células vazias que queremos preencher.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{eda_distribuicoes.png}\\[0.3em]
+  \includegraphics[width=\linewidth]{eda_mnar.png}
+  \caption{Acima: distribuição das notas, da atividade dos usuários e da popularidade dos filmes (escala log). Abaixo: curva de Lorenz da popularidade, popularidade $\times$ nota média e nota média por quintil de popularidade.}
+  \label{fig:eda}
+\end{figure}
+
+\paragraph{Protocolo.} Todos os modelos seguem o mesmo protocolo, variando uma coisa de cada vez e com a hipótese escrita antes de cada experimento.
+\begin{itemize}
+  \item \textbf{Divisão:} 80\% das notas para treino e 20\% para teste, estratificadas por usuário (\texttt{split\_ratings}); a primeira aparição de cada filme fica no treino. Sementes fixas (\texttt{set\_seed(42)}).
+  \item \textbf{Hiperparâmetros:} validação cruzada com $K = 5$ folds \emph{dentro do treino}, também estratificados por usuário e com a primeira aparição de cada filme sempre no treino do fold, já que os modelos são transdutivos. O critério é o RMSE médio de validação; para PPCA e VAE, também a NLL média de validação, que estima a log-densidade preditiva fora da amostra. O teste é usado uma única vez, com o modelo retreinado em todo o treino.
+  \item \textbf{Métricas:} RMSE (principal) e MAE, com previsões limitadas a $[1,5]$; NLL nos modelos que definem verossimilhança. Para as listas, \textbf{Hit-Rate@10} (principal), NDCG@10, Precision@10 e Recall@10. \emph{Candidatos:} todos os filmes que o usuário não avaliou no treino. \emph{Acerto:} filme do teste com nota $\geq 4$. A ordem usa a nota prevista sem limitar a $[1,5]$, e usuários sem filme relevante no teste (14 de 943) ficam fora das médias. Como todo filme não avaliado conta como não relevante, essa avaliação favorece recomendar filmes populares; por isso, a recomendação por popularidade é uma referência obrigatória.
+  \item \textbf{Incerteza:} intervalos de 95\% por bootstrap de \emph{usuários} no teste (1000 reamostragens, percentil). Reamostramos usuários, e não notas, porque as notas de um mesmo usuário são correlacionadas. Todos os modelos usam as mesmas reamostragens, então a diferença entre dois modelos tem intervalo pareado.
+\end{itemize}
+
+% ======================================================================
+\section{Modelos e suposições}
+% ======================================================================
+
+Usamos as implementações de referência do notebook da disciplina sem alterar os modelos; o PCA usa o \texttt{scikit-learn} \cite{sklearn} e o VAE, o PyTorch \cite{pytorch}. Acrescentamos só código de protocolo (validação cruzada em paralelo, métricas de lista, bootstrap).
+
+\paragraph{Baseline aditiva.} $\hat r_{ui} = \mu + b_u + b_i$, ajustada por mínimos quadrados com regularização $L_2$:
+$\min_{b} \sum_{\Omega}(r_{ui}-\mu-b_u-b_i)^2 + \lambda_u\sum_u b_u^2 + \lambda_i\sum_i b_i^2$. O ajuste alterna as equações normais dos vieses de usuário e de filme, que têm forma fechada (por exemplo, $b_i = \sum_{u}(r_{ui}-\mu-b_u)/(n_i+\lambda_i)$). A regularização encolhe para zero os vieses estimados com poucas notas. Para um usuário fixo, a ordem dos filmes depende só de $b_i$: todos recebem a mesma lista.
+
+\paragraph{PCA com imputação.} As notas ausentes são preenchidas com a média do filme no treino, formando $\tilde\R$, e o PCA de posto $k$ dá $\hat r_{ui} = \bar r_i + \z_u^\top\w_i$. Pelo teorema de Eckart--Young, essa é a melhor aproximação de posto $k$ de $\tilde\R$, mas não de $\R$: o modelo reconstrói entradas inventadas, que são cerca de 95\% da matriz. Isso supõe que quem não viu um filme lhe daria a nota média, o que contraria a seleção descrita na Seção 1, e não há viés de usuário.
+
+\paragraph{Fatoração de matrizes.} Ajusta os vetores latentes só nos pares observados \cite{koren2009,funk2006}:
+\begin{equation}
+  \min_{b,\mathbf{Z},\mathbf{W}} \sum_{(u,i)\in\Omega}\big(r_{ui}-\mu-b_u-b_i-\z_u^\top\w_i\big)^2 + \lambda_b\Big(\sum_u b_u^2+\sum_i b_i^2\Big) + \lambda_z\Big(\sum_u\|\z_u\|^2+\sum_i\|\w_i\|^2\Big),
+\end{equation}
+com $\mu$ fixa na média do treino, por descida de gradiente estocástica (SGD), uma nota por vez. A perda quadrática corresponde a ruído gaussiano de variância constante, e a regularização $L_2$ corresponde a um prior gaussiano nos fatores, com $\lambda = \sigma^2/\sigma_p^2$ (estimativa MAP, como na PMF \cite{salakhutdinov2008}). A perda não é convexa conjuntamente, mas é convexa em cada bloco. Na versão sem vieses ($\hat r_{ui} = \mu + \z_u^\top\w_i$), o produto interno precisa absorver também os efeitos aditivos.
+
+\paragraph{PPCA.} Modelo gerador linear e gaussiano \cite{tipping1999}:
+\begin{equation}
+  \z_u \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_k), \qquad r_{ui}\mid\z_u \sim \mathcal{N}(\mu_i + \z_u^\top\w_i,\ \sigma^2),
+\end{equation}
+treinado pelo algoritmo EM em que cada usuário contribui só com os filmes que avaliou (as ausências são dados não observados, e não zeros). O passo E calcula a posterior exata $q(\z_u) = \mathcal{N}(\mathbf{m}_u, \bm\Sigma_u)$, com $\bm\Sigma_u = (\mathbf{I} + \sigma^{-2}\sum_{i\in\Omega_u}\w_i\w_i^\top)^{-1}$, o que exige inverter uma matriz $k\times k$ por usuário; o passo M resolve, para cada filme, uma regressão nos momentos da posterior. A distribuição preditiva é $\mathcal{N}(\mu_i + \mathbf{m}_u^\top\w_i,\ \sigma^2 + \w_i^\top\bm\Sigma_u\w_i)$, o que permite calcular a NLL. O prior encolhe para a origem os usuários com poucas notas, que também ficam com a posterior mais incerta. $\sigma^2$ é fixado (escolhido por validação cruzada), não estimado.
+
+\paragraph{VAE.} Mantém o prior $\mathcal{N}(\mathbf{0},\mathbf{I})$ e a verossimilhança gaussiana, mas com um decodificador $g_\theta(\z)$, linear ($\bm\mu + \mathbf{W}\z$) ou não linear (uma camada oculta com Tanh) \cite{kingma2014}. Não há rede codificadora: cada usuário tem uma média $\mathbf{m}_u$ e uma variância diagonal $\mathbf{s}_u^2$ próprias, aprendidas como parâmetros. O treino maximiza o ELBO ponderado por $\beta$ \cite{higgins2017},
+\begin{equation}
+  \mathcal{L}_u = \mathbb{E}_{q(\z_u)}\Big[-\tfrac{1}{2\sigma^2}\sum_{i\in\Omega_u}(r_{ui}-g_\theta(\z_u)_i)^2\Big] - \beta\, D_{\mathrm{KL}}\big(q(\z_u)\,\|\,\mathcal{N}(\mathbf{0},\mathbf{I})\big),
+\end{equation}
+com o truque da reparametrização $\z_u = \mathbf{m}_u + \mathbf{s}_u\odot\bm\epsilon$, $\bm\epsilon\sim\mathcal{N}(\mathbf{0},\mathbf{I})$, e Adam. A KL entre gaussianas tem forma fechada. Os minimizadores dependem de $\beta$ e $\sigma^2$ só pelo produto $\beta\sigma^2$: aumentar $\beta$ equivale, no treino, a supor mais ruído. Com decodificador linear, o modelo gerador é o do PPCA; a diferença está na inferência, aproximada por uma gaussiana diagonal e otimizada por gradiente com uma amostra por passo, em vez da posterior exata.
+
+\paragraph{Determinísticos $\times$ probabilísticos.} A baseline, o PCA e a fatoração dão uma estimativa pontual por par; o PPCA e o VAE dão uma distribuição preditiva, e a NLL cobra que a variância prevista seja compatível com o erro real. Fixar $\sigma^2$ é uma suposição forte: o ruído é o mesmo para todos os usuários, filmes e níveis de nota, embora as notas sejam discretas e limitadas a $[1,5]$. Nos probabilísticos, o prior faz o papel da regularização da fatoração, mas o PPCA o usa para integrar a incerteza sobre $\z_u$, enquanto a fatoração só encolhe a estimativa pontual.
+
+% ======================================================================
+\section{Resultados das Etapas 1 e 2}
+% ======================================================================
+
+\paragraph{Escolha de hiperparâmetros.} Baseline: $\lambda_u = 5$, $\lambda_i = 2$, com uma superfície de validação muito plana (as cinco melhores combinações diferem em menos de 0,001, abaixo do desvio padrão entre folds, de 0,007). PCA imputado: o RMSE de validação cai de 1,002 ($k=1$) até 0,986 ($k=10$) e volta a subir (1,007 em $k=100$), com ganhos decrescentes e depois sobreajuste (Figura~\ref{fig:pca}). Fatoração com vieses: $k = 50$, $\lambda_z = 0{,}1$, $\lambda_b = 0{,}1$ (0,9295 $\pm$ 0,0065); esse ponto está na borda da grade testada, mas as quatro melhores configurações diferem em cerca de 0,002, bem abaixo da incerteza entre folds. Com $\lambda_z = 0{,}02$, o RMSE sobe para 0,94--0,96, e mais ainda com $k$ maior: sem regularização suficiente, o modelo decora o treino. Sem vieses: $k = 10$, $\lambda_z = 0{,}05$. PPCA: o menor RMSE de validação é $k = 2$, $\sigma^2 = 1{,}5$ (0,943), e a menor NLL é $k = 2$, $\sigma^2 = 1{,}0$ (1,376): \textbf{as duas escolhas não coincidem}. Para todo $\sigma^2$, o RMSE piora com $k$ maior. \res{VAE: camada oculta escolhida, sensibilidade a $\beta$ e $k$}.
+
+\begin{table}[t]
+  \centering
+  \caption{Todos os modelos no teste, com intervalos de 95\% por bootstrap de usuários. Hit@10 e NDCG@10: candidatos são os filmes não avaliados no treino; acerto é nota de teste $\geq 4$. A média global não define uma ordem e fica fora das listas.}
+  \label{tab:resultados}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    Modelo & RMSE & MAE & NLL & Hit@10 \\
+    \midrule
+    Popularidade & --- & --- & --- & 0,641 [0,611; 0,670] \\
+    Média global & 1,122 [1,095; 1,154] & 0,942 [0,921; 0,966] & --- & --- \\
+    Baseline ($\lambda_u{=}5$, $\lambda_i{=}2$) & 0,935 [0,918; 0,953] & 0,738 [0,724; 0,753] & --- & 0,279 [0,251; 0,306] \\
+    PCA imputado ($k{=}10$) & 0,974 [0,950; 1,002] & 0,770 [0,751; 0,791] & --- & 0,021 [0,012; 0,030] \\
+    Fatoração sem vieses ($k{=}10$) & 0,928 [0,906; 0,955] & 0,730 [0,713; 0,751] & --- & 0,447 [0,417; 0,479] \\
+    Fatoração com vieses ($k{=}50$) & 0,918 [0,901; 0,936] & 0,725 [0,710; 0,739] & --- & 0,391 [0,360; 0,423] \\
+    PPCA ($k{=}2$, $\sigma^2{=}1{,}5$) & \res{} & \res{} & \res{} & \res{} \\
+    VAE linear ($k{=}2$, $\sigma^2{=}1{,}5$) & \res{} & \res{} & \res{} & \res{} \\
+    VAE não linear & \res{} & \res{} & \res{} & \res{} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Etapa 1: vieses, imputação e fatoração.} Os vieses explicam a maior parte do que é previsível (Tabela~\ref{tab:resultados}). Só a baseline reduz o RMSE de 1,122 para 0,935; a fatoração com vieses reduz mais 0,017 (diferença pareada de $-0{,}017$ [$-0{,}021$; $-0{,}015$]). Portanto, \textbf{cerca de 91\% do ganho vem dos efeitos aditivos} e 9\% das interações latentes, como na Aula 10. Os vieses dos filmes variam mais que os dos usuários (desvio padrão de 0,51 contra 0,37): saber qual é o filme informa mais do que saber quem avalia. Os maiores $b_i$ são clássicos muito avaliados, mas também filmes com 5 ou 6 notas, porque com $\lambda_i = 2$ um filme com 6 notas mantém 75\% do seu desvio médio. $b_u$ quase não se relaciona com atividade, idade ou gênero do usuário (Spearman de $-0{,}11$ e $-0{,}04$; médias de $-0{,}07$ e $-0{,}03$ para homens e mulheres). O PCA imputado é pior que a baseline (+0,038 [0,024; 0,055]): seus 10 componentes explicam só 15\% da variância de uma matriz quase toda constante, e sem $b_u$ ele gasta componentes para modelar a generosidade de cada usuário. Sem vieses, a fatoração perde 0,010 [0,001; 0,024] de RMSE: o produto interno absorve parte dos efeitos aditivos, com menos precisão. Retreinada com 5 sementes, a fatoração com vieses tem RMSE de $0{,}918 \pm 0{,}001$.
+
+\paragraph{O menor RMSE não gera as melhores listas.} Nenhum modelo de nota supera a recomendação por popularidade (Hit@10 de 0,64), e a ordem por RMSE se inverte nas listas, como em \cite{cremonesi2010}. O PCA, pior em RMSE, é também o pior nas listas (0,02): 99,6\% dos filmes que ele recomenda têm menos de 5 notas, porque a média de um filme com uma única nota 5 é 5. A baseline (0,28) recomenda a mesma lista para todos (28 filmes distintos). A fatoração sem vieses tem RMSE pior que a com vieses, mas lista melhor (0,447 contra 0,391; diferença de 0,056 [0,028; 0,086]) e muito mais personalizada (485 filmes distintos recomendados, contra 93). Os modelos aprendem a acertar a nota nos pares observados, não a ordenar o catálogo; e o teste, enviesado para filmes populares, premia quem recomenda o que as pessoas de fato assistem. Uma hipótese para a vantagem da versão sem vieses é que, sem $b_i$, um filme só sobe se o seu vetor for compatível com o do usuário, e a norma dos vetores cresce com a popularidade, enquanto com $b_i$ filmes de nota alta e pouco público ganham um bônus igual para todos. As métricas de lista são mais sensíveis à semente que o RMSE: com 5 sementes, o Hit@10 da fatoração com vieses é $0{,}369 \pm 0{,}018$.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{pca_curva_k.png}\caption{PCA imputado: RMSE de validação por $k$.}\label{fig:pca}\end{subfigure}\hfill
+  \begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{ppca_grade_rmse_nll.png}\caption{PPCA: RMSE e NLL de validação.}\label{fig:ppca}\end{subfigure}
+  \caption{Escolha de hiperparâmetros por validação cruzada (média $\pm$ desvio padrão entre os 5 folds).}
+\end{figure}
+
+\paragraph{Etapa 2: PPCA.} \res{RMSE do PPCA no teste comparado com a Etapa 1}. O RMSE prefere o maior $\sigma^2$ testado, e a NLL pune um $\sigma^2$ maior que o erro real: a média prevista melhora quando o prior domina (mais regularização), mas a variância preditiva fica larga demais. \res{tabela do efeito de $\sigma^2$: dp preditivo, cobertura do IC de 90\%, NLL, normas}. \res{efeito do prior: Spearman entre nº de notas do usuário, $\|\mathbf{m}_u\|$ e tr $\bm\Sigma_u$}. Estimar um vetor por usuário conhecido no treino torna o modelo transdutivo: um usuário novo exige um novo passo E (barato, em forma fechada), e usuários com poucas notas ficam perto da origem, com previsões próximas da média dos filmes.
+
+\paragraph{Etapa 2: VAE linear $\times$ PPCA, decodificador não linear e sensibilidade.} \res{VAE linear $\times$ PPCA com os mesmos $k$ e $\sigma^2$: RMSE, MAE, NLL e diferenças pareadas}. \res{decodificador não linear: melhora ou sobreajuste}. \res{sensibilidade a $\beta$ e a $k$ (Figura)}. \res{convergência: curvas de \texttt{history} e do EM}.
+
+\paragraph{Tempo de execução.} \res{tabela de tempos de treino e inferência}. Em complexidade, uma época do SGD custa $\mathcal{O}(|\Omega|k)$ e escala para milhões de interações, mas a implementação de referência percorre as notas num laço em Python (cerca de 2 s por época aqui); uma iteração do EM do PPCA custa $\mathcal{O}(|\Omega|k^2 + nk^3)$ em princípio (inversão de uma matriz $k\times k$ por usuário), mas a implementação de referência usa as matrizes densas $n\times m$, com custo $\mathcal{O}(nmk^2 + nk^3)$, o que já ficou caro com $k = 20$ (4 a 6 minutos por treino); o VAE desta implementação usa a matriz densa $n\times m$ a cada época, $\mathcal{O}(nmk)$, o que não caberia em memória com milhões de usuários e filmes sem amostrar mini-lotes de pares observados.
+
+% ======================================================================
+\section{Análise dos espaços latentes}
+% ======================================================================
+
+Para comparar os espaços, treinamos o PCA imputado, a fatoração, o PPCA e o VAE linear com o mesmo $k = 10$ (os demais hiperparâmetros vêm da validação cruzada). Os filmes do VAE são as linhas da matriz $\mathbf{W}$ do decodificador linear. Os espaços são invariantes a rotação (e, nos determinísticos, a escala), então não comparamos eixos diretamente: usamos projeções 2D (PCA, que preserva a geometria global, e t-SNE \cite{vandermaaten2008}, que preserva vizinhanças) e medidas invariantes.
+
+\paragraph{Visualização.} \res{Figura com projeções PCA e t-SNE dos quatro modelos, coloridas por idade (usuários), popularidade e gênero (filmes), e comentário}. Seguindo a Aula 8, não interpretamos distâncias entre grupos nem tamanhos de grupos no t-SNE, e conferimos o efeito da perplexidade (5, 30 e 100).
+
+\paragraph{Medição sem vazamento.} Treinamos modelos lineares sobre os vetores originais de dimensão $k$: Ridge (com $\alpha$ escolhido por validação interna) para variáveis contínuas, com $R^2$, e regressão logística para categorias, com ROC-AUC, sempre por validação cruzada com 5 folds, com a padronização ajustada dentro de cada fold. Duas referências calibram os números: vetores de ruído aleatório (que devem dar $R^2\approx 0$ e AUC $\approx 0{,}5$) e um modelo que só vê a popularidade do filme (ou o número de notas do usuário), para separar o que o espaço sabe além da popularidade. \res{Tabela de $R^2$ e AUC por modelo e metadado, com as referências}. \res{Spearman entre $\|\w_i\|$ e o número de notas}.
+
+\paragraph{Comparação entre espaços.} Usamos duas medidas que dispensam alinhamento: a sobreposição (Jaccard) dos 10 vizinhos mais próximos por cosseno de cada ponto e a correlação de Spearman entre as distâncias de cosseno de todos os pares de pontos. Calculamos ambas para todos os filmes, para os filmes com pelo menos 50 notas (cujos vetores são mais bem determinados) e para os usuários. \res{Figura com as matrizes de Jaccard e de correlação, e o Jaccard esperado entre espaços aleatórios}. \res{vizinhos de filmes conhecidos em cada espaço}.
+
+\paragraph{Discussão.} \res{que informação cada espaço organiza melhor; os modelos lineares e não lineares aproximam os mesmos vizinhos?}
+
+% ======================================================================
+\section{Projeto do grupo: $\beta$ e a estrutura do espaço latente no VAE}
+% ======================================================================
+
+\paragraph{Pergunta.} Na Etapa 2, $\beta$ foi escolhido olhando só o erro de previsão. O que acontece com a geometria do espaço latente dos usuários quando aumentamos $\beta$? Valores maiores pioram a reconstrução em troca de uma estrutura mais estável e mais legível?
+
+\paragraph{Hipótese.} O termo $\beta\,D_{\mathrm{KL}}$ cobra de cada dimensão latente o quanto ela se afasta do prior. Uma dimensão só compensa se reduzir o erro de reconstrução mais do que custa em KL. Com $\beta$ maior, as dimensões com pouco sinal colapsam para o prior (média próxima de 0 e variância próxima de 1 para todos os usuários), e sobram poucas dimensões ativas, que capturam as direções dominantes das notas. Por serem as mais bem determinadas pelos dados, essas direções devem variar menos entre sementes. Como $\beta$ e $\sigma^2$ atuam juntos no treino, aumentar $\beta$ equivale a supor mais ruído nas notas.
+
+\paragraph{Experimento.} Referência: VAE linear com $\beta = 1$, $k = 10$ e o $\sigma^2$ escolhido para o PPCA. Mudança: só $\beta \in \{0{,}1;\ 0{,}25;\ 0{,}5;\ 1;\ 2;\ 4;\ 8\}$, com 3 sementes por valor (21 treinos). Para não usar o teste, treinamos no treino do fold 0 da validação cruzada e medimos na validação desse fold. Medidas: (i) previsão: RMSE, NLL e Hit@10; (ii) dimensões ativas: número de dimensões com $\mathrm{Var}_u(m_{ud}) > 0{,}01$ \cite{burda2016}, e KL por dimensão; (iii) legibilidade: ROC-AUC (gênero do usuário, ocupação \emph{student}) e $R^2$ (idade) de modelos lineares sobre $\mathbf{m}_u$, por validação cruzada; (iv) estabilidade: concordância entre sementes, pelo índice de Rand ajustado (ARI) de um K-means com 6 grupos nos $\mathbf{m}_u$ e pelo Jaccard dos 10 vizinhos de cada usuário.
+
+\paragraph{Previsão.} (1) RMSE e NLL de validação pioram de forma monótona para $\beta > 1$; para $\beta < 1$, mudam pouco ou pioram por sobreajuste. (2) O número de dimensões ativas cai com $\beta$. (3) A estabilidade entre sementes aumenta com $\beta$. (4) As métricas de metadados mudam pouco, porque o sinal de idade e gênero, já fraco, deve ficar nas dimensões que sobrevivem.
+
+\paragraph{O que refutaria a hipótese.} (a) Se o número de dimensões ativas não cair com $\beta$, o mecanismo de colapso não está operando. (b) Se a estabilidade entre sementes não aumentar enquanto o RMSE piora, não há troca de reconstrução por estrutura. (c) Se as métricas de metadados caírem claramente com $\beta$, o espaço fica mais simples, mas menos informativo, o contrário de ``mais legível''.
+
+\paragraph{Implementação.} Usamos a classe \texttt{VAE} do notebook sem alterações, variando o argumento \texttt{beta}; os 21 treinos rodam em paralelo, cada um com a própria semente. As medidas de estrutura reaproveitam as funções da análise dos espaços latentes (Seção 4).
+
+\paragraph{Resultados.} \res{Figura com as medidas em função de $\beta$ e tabela de tendências (Spearman com $\beta$)}. \res{KL por dimensão para alguns valores de $\beta$}.
+
+\paragraph{Previsto $\times$ observado.} \res{para cada previsão, confirmada ou refutada, e o que isso ensina sobre a previsão e sobre o espaço latente}.
+
+% ======================================================================
+\section{Conclusões}
+% ======================================================================
+
+\paragraph{Principais achados.} (1) Os vieses de usuário e de filme explicam cerca de 91\% do ganho de RMSE; as interações latentes acrescentam pouco ao erro de nota, mas são elas que permitem listas diferentes para cada pessoa. (2) Imputar as ausências pela média faz o PCA reconstruir uma matriz inventada e perder até para a baseline. (3) O menor RMSE não produz as melhores listas: nenhum modelo de nota vence a popularidade, e a fatoração sem vieses tem RMSE pior, mas listas melhores e mais personalizadas que a com vieses. (4) No PPCA, RMSE e NLL escolhem $\sigma^2$ diferentes. \res{achados da Etapa 2, dos espaços latentes e da Etapa 3}.
+
+\paragraph{Limitações.} O aprendizado é transdutivo: nenhum modelo atende usuários ou filmes novos sem novo treino. A ausência não é aleatória, e o teste herda o mesmo viés de seleção do treino: o RMSE mede o erro nas células observadas, e as métricas de lista, com os filmes não avaliados contados como irrelevantes, favorecem filmes populares. Algumas escolhas de hiperparâmetros ficaram na borda das grades (fatoração e PPCA), embora as diferenças estivessem dentro da incerteza entre folds. O $\sigma^2$ fixo supõe ruído igual para todas as notas, que são discretas e limitadas. Os intervalos de confiança refletem a variação entre usuários do teste, mas não a variação devida à semente, que medimos à parte e que é maior nas métricas de lista.
+
+\paragraph{Próximos passos.} Corrigir o viés de seleção na perda e na avaliação (por exemplo, com ponderação pelo inverso da propensão \cite{schnabel2016}); usar os metadados no prior para tratar o \emph{cold start}; treinar diretamente para ordenação; estender as grades onde o ótimo ficou na borda; e substituir o laço em Python do SGD e a matriz densa do VAE por versões vetorizadas em mini-lotes, para escalar a milhões de interações.
+
+\paragraph{Uso de ferramentas.} \textcolor{red}{[Declaração de uso de ferramentas de assistência de código, a ser escrita pelo grupo.]}
+
+% ======================================================================
+\begin{thebibliography}{99}
+\bibitem{harper2015} F. M. Harper e J. A. Konstan. The MovieLens Datasets: History and Context. \emph{ACM Transactions on Interactive Intelligent Systems}, 5(4), 2015.
+\bibitem{koren2009} Y. Koren, R. Bell e C. Volinsky. Matrix Factorization Techniques for Recommender Systems. \emph{Computer}, 42(8):30--37, 2009.
+\bibitem{funk2006} S. Funk. Netflix Update: Try This at Home. Blog, 2006.
+\bibitem{salakhutdinov2008} R. Salakhutdinov e A. Mnih. Probabilistic Matrix Factorization. \emph{NeurIPS}, 2008.
+\bibitem{tipping1999} M. E. Tipping e C. M. Bishop. Probabilistic Principal Component Analysis. \emph{Journal of the Royal Statistical Society B}, 61(3):611--622, 1999.
+\bibitem{kingma2014} D. P. Kingma e M. Welling. Auto-Encoding Variational Bayes. \emph{ICLR}, 2014.
+\bibitem{higgins2017} I. Higgins et al. $\beta$-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework. \emph{ICLR}, 2017.
+\bibitem{burda2016} Y. Burda, R. Grosse e R. Salakhutdinov. Importance Weighted Autoencoders. \emph{ICLR}, 2016.
+\bibitem{marlin2007} B. M. Marlin, R. S. Zemel, S. Roweis e M. Slaney. Collaborative Filtering and the Missing at Random Assumption. \emph{UAI}, 2007.
+\bibitem{schnabel2016} T. Schnabel, A. Swaminathan, A. Singh, N. Chandak e T. Joachims. Recommendations as Treatments: Debiasing Learning and Evaluation. \emph{ICML}, 2016.
+\bibitem{cremonesi2010} P. Cremonesi, Y. Koren e R. Turrin. Performance of Recommender Algorithms on Top-N Recommendation Tasks. \emph{RecSys}, 2010.
+\bibitem{vandermaaten2008} L. van der Maaten e G. Hinton. Visualizing Data using t-SNE. \emph{Journal of Machine Learning Research}, 9:2579--2605, 2008.
+\bibitem{sklearn} F. Pedregosa et al. Scikit-learn: Machine Learning in Python. \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011.
+\bibitem{pytorch} A. Paszke et al. PyTorch: An Imperative Style, High-Performance Deep Learning Library. \emph{NeurIPS}, 2019.
+\end{thebibliography}
+
+\end{document}

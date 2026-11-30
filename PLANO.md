@@ -51,14 +51,15 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 3.1 | **PPCA** (EM em matriz esparsa): CV de k e σ²; RMSE, MAE e NLL; o menor RMSE coincide com a melhor NLL? | ⬜ | | Rodar a CV com `sort_by="val_rmse_mean"` e com `sort_by="val_nll_mean"` e comparar as escolhas (Aula 5: NLL de validação estima a log-densidade preditiva) |
-| 3.2 | **VAE linear × PPCA** com os mesmos k e σ² (RMSE, MAE e NLL no teste) | ⬜ | | |
-| 3.3 | **VAE não linear** (camada oculta com Tanh): melhora ou sobreajusta? | ⬜ | | |
-| 3.4 | **Sensibilidade**: variar um hiperparâmetro de cada vez (β, σ² ou k) | ⬜ | | Aula 7: no treino, β e σ² só atuam pelo produto βσ², então variar β com σ² fixo equivale a variar σ². Sugestão: variar β e k, e explicar isso no relatório (a NLL de avaliação ainda depende de σ² sozinho) |
-| 3.5 | **Convergência**: curvas de `history` do VAE e do EM do PPCA | ⬜ | | |
-| 3.6 | **Tempo** de treino e de inferência: fatoração (SGD), PPCA, VAE linear e não linear. O que escalaria para milhões de interações? | ⬜ | | |
-| 3.7 | Tabela final com todos os modelos no teste, com IC: RMSE, MAE, NLL e métrica de lista | ⬜ | | |
-| 3.8 | Discussões da Etapa 2 escritas no notebook | ⬜ | | |
+| 3.1 | **PPCA** (EM em matriz esparsa): CV de k e σ²; RMSE, MAE e NLL; o menor RMSE coincide com a melhor NLL? | 🟡 | Gabriel | Código no notebook; rodando — Rodar a CV com `sort_by="val_rmse_mean"` e com `sort_by="val_nll_mean"` e comparar as escolhas (Aula 5: NLL de validação estima a log-densidade preditiva) |
+| 3.1b | *(Opcional)* **Rever a grade do PPCA**: expandir na direção do ótimo e/ou reduzir o custo | ⬜ | | Grade atual: k ∈ {2, 5, 10, 20} × σ² ∈ {0,5; 0,8; 1,0; 1,5}. O melhor RMSE (k=2, σ²=1,5; val 0,943 ± 0,007) ficou na **borda** (menor k, maior σ²); a melhor NLL é k=2, σ²=1,0 (1,376). **Expandir**: k ∈ {1, 2, 3} e σ² ∈ {2; 3} (k pequeno custa ~11 s por treino). **Reduzir**: tirar k=20 (4–6,5 min por treino, a maior parte dos 25 min da CV) e σ²=0,5 (sempre o pior). Se mudar o k/σ² escolhido, refazer 3.2–3.7 e a 4.x, que usam o ponto do PPCA |
+| 3.2 | **VAE linear × PPCA** com os mesmos k e σ² (RMSE, MAE e NLL no teste) | 🟡 | Gabriel | Código no notebook; rodando |
+| 3.3 | **VAE não linear** (camada oculta com Tanh): melhora ou sobreajusta? | 🟡 | Gabriel | Código no notebook; rodando |
+| 3.4 | **Sensibilidade**: variar um hiperparâmetro de cada vez (β, σ² ou k) | 🟡 | Gabriel | Código no notebook; rodando — Aula 7: no treino, β e σ² só atuam pelo produto βσ², então variar β com σ² fixo equivale a variar σ². Sugestão: variar β e k, e explicar isso no relatório (a NLL de avaliação ainda depende de σ² sozinho) |
+| 3.5 | **Convergência**: curvas de `history` do VAE e do EM do PPCA | 🟡 | Gabriel | Código no notebook; rodando |
+| 3.6 | **Tempo** de treino e de inferência: fatoração (SGD), PPCA, VAE linear e não linear. O que escalaria para milhões de interações? | 🟡 | Gabriel | Código no notebook; rodando |
+| 3.7 | Tabela final com todos os modelos no teste, com IC: RMSE, MAE, NLL e métrica de lista | 🟡 | Gabriel | Código no notebook; rodando |
+| 3.8 | Discussões da Etapa 2 escritas no notebook | 🟡 | Gabriel | Código no notebook; rodando |
 
 ## 4. Análise dos espaços latentes (Tarefa 2.3)
 
@@ -66,20 +67,20 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 4.1 | Extrair os vetores de usuários (z_u) e de filmes (w_i) de cada modelo | ⬜ | | |
-| 4.2 | Projeções 2D com PCA e t-SNE, coloridas por metadados (idade, gênero, ocupação; gêneros, ano, popularidade) | ⬜ | | Aula 8: testar mais de uma perplexidade; não concluir nada de distância entre clusters nem de tamanho de cluster; ruído pode virar "cluster" |
-| 4.3 | Medição **sem vazamento** (CV): Ridge → R² para variáveis contínuas; LogisticRegression → ROC-AUC para categorias | ⬜ | | |
-| 4.4 | Comparação entre espaços: correlação de distâncias e Jaccard dos k vizinhos mais próximos de cada filme (ou alinhamento de Procrustes) | ⬜ | | Aula 10: os eixos não têm significado (invariância a rotação); usar cosseno para vizinhos. A norma de w_i acompanha o número de notas (Spearman 0,87 na aula), então vale medir isso aqui e não confundir norma com qualidade (a aprovação está em b_i) |
-| 4.6 | **Estabilidade entre sementes**: treinar o mesmo modelo com sementes diferentes e medir o Jaccard dos vizinhos e o cosseno dos fatores alinhados | ⬜ | | Aula 10: "No trabalho final, repitam o teste nos seus" |
-| 4.5 | Discussão: que informação cada espaço organiza melhor? | ⬜ | | |
+| 4.1 | Extrair os vetores de usuários (z_u) e de filmes (w_i) de cada modelo | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão |
+| 4.2 | Projeções 2D com PCA e t-SNE, coloridas por metadados (idade, gênero, ocupação; gêneros, ano, popularidade) | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão — Aula 8: testar mais de uma perplexidade; não concluir nada de distância entre clusters nem de tamanho de cluster; ruído pode virar "cluster" |
+| 4.3 | Medição **sem vazamento** (CV): Ridge → R² para variáveis contínuas; LogisticRegression → ROC-AUC para categorias | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão |
+| 4.4 | Comparação entre espaços: correlação de distâncias e Jaccard dos k vizinhos mais próximos de cada filme (ou alinhamento de Procrustes) | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão — Aula 10: os eixos não têm significado (invariância a rotação); usar cosseno para vizinhos. A norma de w_i acompanha o número de notas (Spearman 0,87 na aula), então vale medir isso aqui e não confundir norma com qualidade (a aprovação está em b_i) |
+| 4.6 | **Estabilidade entre sementes**: treinar o mesmo modelo com sementes diferentes e medir o Jaccard dos vizinhos e o cosseno dos fatores alinhados | 🟡 | Gabriel | Coberto pela Etapa 3 só para o VAE linear (ARI e Jaccard entre 3 sementes, por β); para os outros modelos, não implementado — Aula 10: "No trabalho final, repitam o teste nos seus" |
+| 4.5 | Discussão: que informação cada espaço organiza melhor? | 🟡 | Gabriel | Código escrito (não testado); falta rodar e escrever a discussão |
 
 ## 5. Etapa 3: projeto do grupo
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 5.1 | Escolher a investigação (sugestões A: IPW/ausência não aleatória · B: metadados no prior · C: geometria da compatibilidade · D: β-VAE e estrutura latente · ou outra) | ⬜ | | |
-| 5.2 | Escrever **antes de rodar**: pergunta, hipótese, experimento (referência × mudança), previsão e o que refutaria a hipótese | ⬜ | | |
-| 5.3 | Implementar | ⬜ | | |
+| 5.1 | Escolher a investigação (sugestões A: IPW/ausência não aleatória · B: metadados no prior · C: geometria da compatibilidade · D: β-VAE e estrutura latente · ou outra) | ✅ | Gabriel | Sugestão D: β-VAE e estrutura do espaço latente dos usuários |
+| 5.2 | Escrever **antes de rodar**: pergunta, hipótese, experimento (referência × mudança), previsão e o que refutaria a hipótese | ✅ | Gabriel | No notebook (Tarefa 3.1) e na Seção 5 do relatório, escritas antes de rodar |
+| 5.3 | Implementar | 🟡 | Gabriel | Código escrito (não testado): 7 valores de β × 3 sementes, fold 0 da CV |
 | 5.4 | Rodar seguindo o protocolo (CV, IC) | ⬜ | | |
 | 5.5 | Comparar o que foi previsto com o que foi observado; o que isso ensina sobre a previsão e sobre o espaço latente | ⬜ | | |
 
@@ -87,14 +88,14 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 
 | # | Seção | Tamanho | Status | Resp. | Notas |
 |---|-------|---------|--------|-------|-------|
-| 6.0 | Escolher a ferramenta (LaTeX/Overleaf, Docs...) e montar o esqueleto | — | ⬜ | | |
-| 6.1 | Problema, dados e protocolo | ~1 p. | ⬜ | | |
-| 6.2 | Modelos e suposições (baseline, PCA, fatoração, PPCA, VAE; determinístico × probabilístico) | 2–3 p. | ⬜ | | |
-| 6.3 | Resultados das Etapas 1 e 2 | 3–4 p. | ⬜ | | |
-| 6.4 | Análise dos espaços latentes | 2–3 p. | ⬜ | | |
-| 6.5 | Projeto do grupo | ~3 p. | ⬜ | | |
-| 6.6 | Conclusões (achados, limitações, próximos passos) | ~1 p. | ⬜ | | |
-| 6.7 | Referências: MovieLens, Schnabel et al. 2016, Rendle et al. 2020, bibliotecas usadas... | — | ⬜ | | |
+| 6.0 | Escolher a ferramenta (LaTeX/Overleaf, Docs...) e montar o esqueleto | — | ✅ | Gabriel | LaTeX em `relatorio/relatorio.tex` (pdflatex/latexmk instalados). Pendências marcadas com `\res{...}`: `grep -n '\\res{' relatorio/relatorio.tex` |
+| 6.1 | Problema, dados e protocolo | ~1 p. | ✅ | Gabriel | Rascunho completo |
+| 6.2 | Modelos e suposições (baseline, PCA, fatoração, PPCA, VAE; determinístico × probabilístico) | 2–3 p. | ✅ | Gabriel | Rascunho completo |
+| 6.3 | Resultados das Etapas 1 e 2 | 3–4 p. | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
+| 6.4 | Análise dos espaços latentes | 2–3 p. | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
+| 6.5 | Projeto do grupo | ~3 p. | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
+| 6.6 | Conclusões (achados, limitações, próximos passos) | ~1 p. | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
+| 6.7 | Referências: MovieLens, Schnabel et al. 2016, Rendle et al. 2020, bibliotecas usadas... | — | 🟡 | Gabriel | Texto pronto; faltam os resultados marcados com `\res{}` |
 | 6.8 | Revisão final (páginas, figuras legíveis, tabelas com IC) | — | ⬜ | | |
 
 ## 7. Entrega
@@ -120,5 +121,7 @@ Anote aqui as decisões que afetam mais de uma tarefa, com data.
 | 29/11 | PPCA e VAE também são escolhidos pela NLL de validação (`sort_by`) | Aula 5 (log-densidade preditiva em validação); responde à pergunta do enunciado sobre RMSE × NLL |
 | 29/11 | Repetir os melhores modelos com várias sementes (2.6) e medir a estabilidade do espaço (4.6) | Pedido explícito da Aula 10 |
 | 30/11 | Não estender agora a grade da fatoração (ótimo na borda); registrada como tarefa opcional 2.3b | Prazo; diferenças dentro da incerteza entre folds. A limitação vai para o relatório |
+| 30/11 | Manter a grade do PPCA como está (ótimo na borda); expansão/redução registradas na tarefa opcional 3.1b | Prazo. A execução completa do notebook fica ~25 min mais longa por causa de k=20 |
+| 30/11 | O VAE do código de referência roda sempre em CPU (não usa `DEVICE`); README corrigido | Uma GPU não acelera nenhum modelo do notebook |
 | 27/11 | O notebook é commitado **sem saídas** até a execução final (tarefa 7.1) | Diffs limpos enquanto os dois integrantes trabalham |
 | 29/11 | Figuras do relatório são salvas pelo notebook em `figures/` (função `save_fig`) e commitadas | Quem escreve o relatório não precisa rodar o notebook |

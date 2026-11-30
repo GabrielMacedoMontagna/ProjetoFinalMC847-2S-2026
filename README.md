@@ -17,6 +17,7 @@ Andamento do trabalho e divisão das tarefas: [PLANO.md](PLANO.md).
 ├── uv.lock                              # versões exatas, gerado pelo uv
 ├── .python-version                      # versão do Python usada (3.12)
 ├── PLANO.md                             # etapas e status do trabalho
+├── relatorio/                           # relatório em LaTeX (relatorio.tex), usa as figuras de figures/
 └── README.md
 ```
 
@@ -34,7 +35,7 @@ uv run --with jupyter jupyter lab
 
 No Jupyter, abra `unsupervised_assignment_2s2026.ipynb` e execute todas as células em ordem (*Run → Run All Cells*). Na primeira execução, o notebook baixa o MovieLens 100K para `data/`.
 
-As sementes aleatórias são fixadas com `set_seed(42)`, então as tabelas e as figuras devem sair iguais. O código roda em CPU. Se houver GPU CUDA disponível, o PyTorch a usa automaticamente, e isso pode gerar pequenas diferenças numéricas.
+As sementes aleatórias são fixadas com `set_seed(42)`, então as tabelas e as figuras devem sair iguais. Todos os modelos rodam em CPU, inclusive o VAE do código de referência, que não move os tensores para a GPU. A validação cruzada usa vários processos em paralelo (`N_JOBS = 6` no notebook); ajuste esse valor ao número de núcleos e à memória da máquina. Os resultados não dependem de `N_JOBS`. A execução completa do notebook leva cerca de 40 minutos num processador de 12 núcleos.
 
 ## Dados
 

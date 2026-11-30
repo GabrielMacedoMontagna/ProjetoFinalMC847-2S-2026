@@ -38,13 +38,14 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 2.1 | **Baseline aditiva** (`BaselineModel`): CV de λ_u e λ_i, RMSE/MAE no teste, análise dos vieses aprendidos | ⬜ | | Aula 10: os vieses dão a **mesma lista para todos** (com u fixo, a ordem só depende de b_i), e são o maior ganho de RMSE |
-| 2.2 | **PCA com imputação** (`ImputedPCA`): CV de k, curva de RMSE × k, discussão sobre a distorção da imputação | ⬜ | | |
-| 2.3 | **Fatoração de matrizes** (`MatrixFactorization`): CV de k, λ_b e λ_z | ⬜ | | Aula 10: o λ do SGD é aplicado por nota, então não tem a mesma escala do λ da perda global/ALS. Sem λ, o modelo decora o treino. Ver a curva de validação por épocas (lá ainda caía na época 20) |
-| 2.4 | Fatoração **com × sem vieses** (`use_biases=False`): quanto vem dos efeitos aditivos e quanto das interações latentes | ⬜ | | |
-| 2.5 | **Métrica de lista** para todos os modelos que preveem nota. O menor RMSE gera as melhores listas? | ⬜ | | Teste preliminar (sem CV, só para validar o código): Popularidade Hit@10 ≈ 0,64 > baseline ≈ 0,42 ≫ PPCA k=5 ≈ 0,01 (NDCG@10: 0,17 / 0,08 / 0,001), com RMSE parecido entre baseline e PPCA (≈ 0,94). Hipótese a investigar: o PPCA põe no topo filmes com poucas notas e média alta. A Aula 10 viu o mesmo: a ordem dos modelos por RMSE "quase se inverte" nas listas |
-| 2.6 | **Robustez a sementes**: retreinar o melhor modelo de cada tipo com 5 sementes e reportar a variação de RMSE e Hit@10 | ⬜ | | Pedido explícito da Aula 10 ("repetir com outras sementes e outros K") |
-| 2.7 | Discussões da Etapa 1 escritas no notebook | ⬜ | | |
+| 2.1 | **Baseline aditiva** (`BaselineModel`): CV de λ_u e λ_i, RMSE/MAE no teste, análise dos vieses aprendidos | ✅ | Gabriel | λ_u=5, λ_i=2 (superfície plana). Teste: RMSE 0,935, MAE 0,738 (média global: 1,122). dp(b_i)=0,51 > dp(b_u)=0,37; b_i × popularidade: Spearman 0,30; filmes com 5–6 notas no topo de b_i. Mesma lista para todos. `figures/baseline_vieses.png` |
+| 2.2 | **PCA com imputação** (`ImputedPCA`): CV de k, curva de RMSE × k, discussão sobre a distorção da imputação | ✅ | Gabriel | k=10 (curva em U, ganhos decrescentes). Teste: RMSE 0,973, **pior que a baseline** (+0,038 [0,024; 0,055]). 94,9% das entradas imputadas; 10 componentes explicam 15,3%. Listas péssimas (Hit@10 0,02): recomenda filmes com 1 nota. `figures/pca_curva_k.png` |
+| 2.3 | **Fatoração de matrizes** (`MatrixFactorization`): CV de k, λ_b e λ_z | ✅ | Gabriel | k=50, λ_z=0,1, λ_b=0,1 (na borda, ver 2.3b). Teste: RMSE 0,918 [0,901; 0,936], MAE 0,725; −0,017 [−0,021; −0,015] vs baseline. λ_z pequeno → sobreajuste. CV em paralelo (`N_JOBS`), ~14 min |
+| 2.3b | *(Opcional)* **Estender a grade da fatoração**: k ∈ {50, 100} × λ_z ∈ {0,1; 0,2; 0,3}, λ_b = 0,1 | ⬜ | | O melhor ponto da CV (k=50, λ_z=0,1, val RMSE 0,9295 ± 0,0065) ficou na **borda** da grade. As 4 melhores configurações diferem em ~0,002, bem abaixo do dp entre folds (~0,007), então o ganho esperado é pequeno. Custo: ~5–7 min (6 processos) + mais tempo na execução final. **Fazer antes da 4.x (espaço latente)**, que usa a fatoração final; se feito depois, refazer a 4.x. GPU não ajuda: o SGD é um loop em Python na CPU |
+| 2.4 | Fatoração **com × sem vieses** (`use_biases=False`): quanto vem dos efeitos aditivos e quanto das interações latentes | ✅ | Gabriel | Sem vieses: k=10, λ_z=0,05, RMSE 0,928 (+0,010 [0,001; 0,024]). **91% do ganho de RMSE vem dos vieses** (média→vieses 0,186; vieses→fatores 0,017) |
+| 2.5 | **Métrica de lista** para todos os modelos que preveem nota. O menor RMSE gera as melhores listas? | ✅ | Gabriel | **Não**: Popularidade Hit@10 0,64 > MF sem vieses 0,45 > MF com vieses 0,39 > baseline 0,28 ≫ PCA 0,02. A MF sem vieses tem RMSE pior mas lista melhor e mais personalizada (485 filmes distintos vs 93). Média global fica fora das listas (`skip_lists`): prevê a mesma nota para tudo |
+| 2.6 | **Robustez a sementes**: retreinar o melhor modelo de cada tipo com 5 sementes e reportar a variação de RMSE e Hit@10 | 🟡 | Gabriel | Feito para a MF com vieses (5 sementes): RMSE 0,918 ± 0,001; Hit@10 0,369 ± 0,018 (semente 42 é a mais favorável). Falta repetir para PPCA/VAE na Etapa 2 |
+| 2.7 | Discussões da Etapa 1 escritas no notebook | ✅ | Gabriel | Hipóteses antes de cada tarefa + discussões 1.1, 1.2 e 1.3 no notebook |
 
 ## 3. Etapa 2: modelos probabilísticos
 
@@ -118,5 +119,6 @@ Anote aqui as decisões que afetam mais de uma tarefa, com data.
 | 29/11 | Hit-Rate@10 passa a ser a métrica de lista principal (antes NDCG@10) | É a métrica e a definição usadas pelo professor na Aula 10, o que permite comparar |
 | 29/11 | PPCA e VAE também são escolhidos pela NLL de validação (`sort_by`) | Aula 5 (log-densidade preditiva em validação); responde à pergunta do enunciado sobre RMSE × NLL |
 | 29/11 | Repetir os melhores modelos com várias sementes (2.6) e medir a estabilidade do espaço (4.6) | Pedido explícito da Aula 10 |
+| 30/11 | Não estender agora a grade da fatoração (ótimo na borda); registrada como tarefa opcional 2.3b | Prazo; diferenças dentro da incerteza entre folds. A limitação vai para o relatório |
 | 27/11 | O notebook é commitado **sem saídas** até a execução final (tarefa 7.1) | Diffs limpos enquanto os dois integrantes trabalham |
 | 29/11 | Figuras do relatório são salvas pelo notebook em `figures/` (função `save_fig`) e commitadas | Quem escreve o relatório não precisa rodar o notebook |

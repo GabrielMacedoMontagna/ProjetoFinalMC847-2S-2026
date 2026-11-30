@@ -22,8 +22,8 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
 | 0.1 | Repositório, ambiente uv, README | ✅ | Gabriel | Python 3.12; torch com CUDA e fallback para CPU |
-| 0.2 | Funções utilitárias comuns: CV K-fold, bootstrap de IC, métrica de lista, cronômetro | ✅ | Gabriel | Seção "Protocolo experimental" do notebook. Uso: `grid_search(Modelo, {"param": [...]}, train_df)` → retreinar com o melhor → `bootstrap_test({"nome": modelo, ...}, train_df, test_df, N_USERS, N_ITEMS)` → `format_ci(tabela)`; `paired_difference(amostras, "A", "B")` compara dois modelos |
-| 0.3 | Definir a métrica de lista: qual (P@10, HR@10 ou NDCG@10), o que conta como acerto (ex.: nota de teste ≥ 4) e quais filmes são candidatos (ex.: não avaliados no treino) | ✅ | Gabriel | NDCG@10 é a principal; P@10, R@10 e HR@10 também são calculadas. Acerto: nota de teste ≥ 4. Candidatos: todos os filmes não avaliados no treino. Ranking pela nota prevista sem o clip. Usuários sem filme relevante no teste (14 de 943) ficam fora das médias. `PopularityModel` serve de referência |
+| 0.2 | Funções utilitárias comuns: CV K-fold, bootstrap de IC, métrica de lista, cronômetro | ✅ | Gabriel | Seção "Protocolo experimental" do notebook. Uso: `grid_search(Modelo, {"param": [...]}, train_df)` → retreinar com o melhor → `bootstrap_test({"nome": modelo, ...}, train_df, test_df, N_USERS, N_ITEMS)` → `format_ci(tabela)`; `paired_difference(amostras, "A", "B")` compara dois modelos. Nos modelos probabilísticos, use `grid_search(..., sort_by="val_nll_mean")` para escolher pela NLL |
+| 0.3 | Definir a métrica de lista: qual (P@10, HR@10 ou NDCG@10), o que conta como acerto (ex.: nota de teste ≥ 4) e quais filmes são candidatos (ex.: não avaliados no treino) | ✅ | Gabriel | **Hit-Rate@10** é a principal, como na Aula 10; NDCG@10, P@10 e R@10 também são calculadas. Acerto: nota de teste ≥ 4. Candidatos: todos os filmes não avaliados no treino. Ranking pela nota prevista sem o clip. Usuários sem filme relevante no teste (14 de 943) ficam fora das médias. `PopularityModel` serve de referência |
 | 0.4 | Escolher K da validação cruzada e grades de hiperparâmetros | ✅ | Gabriel | K = 5 (`N_FOLDS`). As grades de cada modelo são definidas na própria tarefa. Custo medido em CPU com os padrões: MF ≈ 2,2 s/época (20 épocas ≈ 45 s → ≈ 4 min por configuração na CV), PPCA (k=10, 100 iterações) ≈ 35 s, VAE (k=10, 300 épocas) ≈ 26 s. Manter as grades pequenas (ou fazer em etapas: grossa e depois fina) |
 
 ## 1. Exploração dos dados (vai para a seção 1 do relatório)
@@ -31,28 +31,29 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
 | 1.1 | Distribuição das notas e esparsidade | ⬜ | | |
-| 1.2 | Sinais de ausência não aleatória: notas por usuário e por filme (cauda longa), relação entre popularidade e nota média | ⬜ | | |
+| 1.2 | Sinais de ausência não aleatória: notas por usuário e por filme (cauda longa), relação entre popularidade e nota média | ⬜ | | Calcular a correlação de Spearman entre número de notas e nota média do filme (a Aula 10 achou 0,29 no MovieLens maior). Ela é compatível com MNAR, mas não prova (filmes bons também atraem público) |
 | 1.3 | Perfil dos metadados: idade, gênero e ocupação dos usuários; gêneros e ano dos filmes | ⬜ | | |
 
 ## 2. Etapa 1: baselines e fatoração de matrizes
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 2.1 | **Baseline aditiva** (`BaselineModel`): CV de λ_u e λ_i, RMSE/MAE no teste, análise dos vieses aprendidos | ⬜ | | |
+| 2.1 | **Baseline aditiva** (`BaselineModel`): CV de λ_u e λ_i, RMSE/MAE no teste, análise dos vieses aprendidos | ⬜ | | Aula 10: os vieses dão a **mesma lista para todos** (com u fixo, a ordem só depende de b_i), e são o maior ganho de RMSE |
 | 2.2 | **PCA com imputação** (`ImputedPCA`): CV de k, curva de RMSE × k, discussão sobre a distorção da imputação | ⬜ | | |
-| 2.3 | **Fatoração de matrizes** (`MatrixFactorization`): CV de k, λ_b e λ_z | ⬜ | | |
+| 2.3 | **Fatoração de matrizes** (`MatrixFactorization`): CV de k, λ_b e λ_z | ⬜ | | Aula 10: o λ do SGD é aplicado por nota, então não tem a mesma escala do λ da perda global/ALS. Sem λ, o modelo decora o treino. Ver a curva de validação por épocas (lá ainda caía na época 20) |
 | 2.4 | Fatoração **com × sem vieses** (`use_biases=False`): quanto vem dos efeitos aditivos e quanto das interações latentes | ⬜ | | |
-| 2.5 | **Métrica de lista** para todos os modelos que preveem nota. O menor RMSE gera as melhores listas? | ⬜ | | Teste preliminar (sem CV, só para validar o código): Popularidade NDCG@10 ≈ 0,17 > baseline ≈ 0,08 ≫ PPCA k=5 ≈ 0,001, com RMSE parecido entre baseline e PPCA (≈ 0,94). Hipótese a investigar: o PPCA põe no topo filmes com poucas notas e média alta |
-| 2.6 | Discussões da Etapa 1 escritas no notebook | ⬜ | | |
+| 2.5 | **Métrica de lista** para todos os modelos que preveem nota. O menor RMSE gera as melhores listas? | ⬜ | | Teste preliminar (sem CV, só para validar o código): Popularidade Hit@10 ≈ 0,64 > baseline ≈ 0,42 ≫ PPCA k=5 ≈ 0,01 (NDCG@10: 0,17 / 0,08 / 0,001), com RMSE parecido entre baseline e PPCA (≈ 0,94). Hipótese a investigar: o PPCA põe no topo filmes com poucas notas e média alta. A Aula 10 viu o mesmo: a ordem dos modelos por RMSE "quase se inverte" nas listas |
+| 2.6 | **Robustez a sementes**: retreinar o melhor modelo de cada tipo com 5 sementes e reportar a variação de RMSE e Hit@10 | ⬜ | | Pedido explícito da Aula 10 ("repetir com outras sementes e outros K") |
+| 2.7 | Discussões da Etapa 1 escritas no notebook | ⬜ | | |
 
 ## 3. Etapa 2: modelos probabilísticos
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 3.1 | **PPCA** (EM em matriz esparsa): CV de k e σ²; RMSE, MAE e NLL; o menor RMSE coincide com a melhor NLL? | ⬜ | | |
+| 3.1 | **PPCA** (EM em matriz esparsa): CV de k e σ²; RMSE, MAE e NLL; o menor RMSE coincide com a melhor NLL? | ⬜ | | Rodar a CV com `sort_by="val_rmse_mean"` e com `sort_by="val_nll_mean"` e comparar as escolhas (Aula 5: NLL de validação estima a log-densidade preditiva) |
 | 3.2 | **VAE linear × PPCA** com os mesmos k e σ² (RMSE, MAE e NLL no teste) | ⬜ | | |
 | 3.3 | **VAE não linear** (camada oculta com Tanh): melhora ou sobreajusta? | ⬜ | | |
-| 3.4 | **Sensibilidade**: variar um hiperparâmetro de cada vez (β, σ² ou k) | ⬜ | | |
+| 3.4 | **Sensibilidade**: variar um hiperparâmetro de cada vez (β, σ² ou k) | ⬜ | | Aula 7: no treino, β e σ² só atuam pelo produto βσ², então variar β com σ² fixo equivale a variar σ². Sugestão: variar β e k, e explicar isso no relatório (a NLL de avaliação ainda depende de σ² sozinho) |
 | 3.5 | **Convergência**: curvas de `history` do VAE e do EM do PPCA | ⬜ | | |
 | 3.6 | **Tempo** de treino e de inferência: fatoração (SGD), PPCA, VAE linear e não linear. O que escalaria para milhões de interações? | ⬜ | | |
 | 3.7 | Tabela final com todos os modelos no teste, com IC: RMSE, MAE, NLL e métrica de lista | ⬜ | | |
@@ -65,9 +66,10 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
 | 4.1 | Extrair os vetores de usuários (z_u) e de filmes (w_i) de cada modelo | ⬜ | | |
-| 4.2 | Projeções 2D com PCA e t-SNE, coloridas por metadados (idade, gênero, ocupação; gêneros, ano, popularidade) | ⬜ | | |
+| 4.2 | Projeções 2D com PCA e t-SNE, coloridas por metadados (idade, gênero, ocupação; gêneros, ano, popularidade) | ⬜ | | Aula 8: testar mais de uma perplexidade; não concluir nada de distância entre clusters nem de tamanho de cluster; ruído pode virar "cluster" |
 | 4.3 | Medição **sem vazamento** (CV): Ridge → R² para variáveis contínuas; LogisticRegression → ROC-AUC para categorias | ⬜ | | |
-| 4.4 | Comparação entre espaços: correlação de distâncias e Jaccard dos k vizinhos mais próximos de cada filme (ou alinhamento de Procrustes) | ⬜ | | |
+| 4.4 | Comparação entre espaços: correlação de distâncias e Jaccard dos k vizinhos mais próximos de cada filme (ou alinhamento de Procrustes) | ⬜ | | Aula 10: os eixos não têm significado (invariância a rotação); usar cosseno para vizinhos. A norma de w_i acompanha o número de notas (Spearman 0,87 na aula), então vale medir isso aqui e não confundir norma com qualidade (a aprovação está em b_i) |
+| 4.6 | **Estabilidade entre sementes**: treinar o mesmo modelo com sementes diferentes e medir o Jaccard dos vizinhos e o cosseno dos fatores alinhados | ⬜ | | Aula 10: "No trabalho final, repitam o teste nos seus" |
 | 4.5 | Discussão: que informação cada espaço organiza melhor? | ⬜ | | |
 
 ## 5. Etapa 3: projeto do grupo
@@ -112,5 +114,8 @@ Anote aqui as decisões que afetam mais de uma tarefa, com data.
 | 27/11 | Código novo entra em células próprias, sem mexer nas células do professor | Facilita a correção e evita divergir do código de referência |
 | 27/11 | CV com K = 5, estratificada por usuário; a 1ª aparição de cada filme fica sempre no treino do fold | Mesma lógica de `split_ratings`; os modelos são transdutivos e precisam ter visto todo usuário e todo filme |
 | 27/11 | IC por bootstrap de **usuários** no teste (1000 reamostragens, percentil 95%), pareado entre modelos | Notas do mesmo usuário são correlacionadas; o pareamento permite testar a diferença A − B |
-| 27/11 | Lista: NDCG@10, acerto = nota de teste ≥ 4, candidatos = não avaliados no treino | Definição da tarefa 1.3; o viés de popularidade dessa escolha é discutido no relatório |
+| 27/11 | Lista: acerto = nota de teste ≥ 4, candidatos = não avaliados no treino | Definição da tarefa 1.3; o viés de popularidade dessa escolha é discutido no relatório |
+| 29/11 | Hit-Rate@10 passa a ser a métrica de lista principal (antes NDCG@10) | É a métrica e a definição usadas pelo professor na Aula 10, o que permite comparar |
+| 29/11 | PPCA e VAE também são escolhidos pela NLL de validação (`sort_by`) | Aula 5 (log-densidade preditiva em validação); responde à pergunta do enunciado sobre RMSE × NLL |
+| 29/11 | Repetir os melhores modelos com várias sementes (2.6) e medir a estabilidade do espaço (4.6) | Pedido explícito da Aula 10 |
 | 27/11 | O notebook é commitado **sem saídas** até a execução final (tarefa 7.1) | Diffs limpos enquanto os dois integrantes trabalham |

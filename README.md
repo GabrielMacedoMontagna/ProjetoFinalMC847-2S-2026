@@ -11,6 +11,7 @@ Andamento do trabalho e divisão das tarefas: [PLANO.md](PLANO.md).
 ```
 .
 ├── data/                                # MovieLens 100K, baixado automaticamente pelo notebook
+├── figures/                             # figuras do relatório, geradas pelo notebook
 ├── unsupervised_assignment_2s2026.ipynb # notebook preenchido e executado
 ├── pyproject.toml                       # dependências
 ├── uv.lock                              # versões exatas, gerado pelo uv

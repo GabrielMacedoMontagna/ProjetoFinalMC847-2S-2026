@@ -30,9 +30,9 @@ Enunciado: <https://www.ic.unicamp.br/mraimundo/teaching/unsupervised-learning/p
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 1.1 | Distribuição das notas e esparsidade | ⬜ | | |
-| 1.2 | Sinais de ausência não aleatória: notas por usuário e por filme (cauda longa), relação entre popularidade e nota média | ⬜ | | Calcular a correlação de Spearman entre número de notas e nota média do filme (a Aula 10 achou 0,29 no MovieLens maior). Ela é compatível com MNAR, mas não prova (filmes bons também atraem público) |
-| 1.3 | Perfil dos metadados: idade, gênero e ocupação dos usuários; gêneros e ano dos filmes | ⬜ | | |
+| 1.1 | Distribuição das notas e esparsidade | ✅ | Gabriel | Média 3,53 (dp 1,13), moda 4 (34%), notas 1–2 = 17%. Densidade 6,3%; mediana de 65 notas/usuário e 27/filme; 20% dos filmes com < 5 notas. `figures/eda_distribuicoes.png` |
+| 1.2 | Sinais de ausência não aleatória: notas por usuário e por filme (cauda longa), relação entre popularidade e nota média | ✅ | Gabriel | 10% filmes mais populares = 43% das notas (Gini 0,63). Spearman popularidade × nota média = 0,50 (usuários: −0,06). Filmes do teste têm em média 136 notas no treino, contra 48 de um filme qualquer → teste enviesado para populares. `figures/eda_mnar.png`. Nota original: calcular a correlação de Spearman entre número de notas e nota média do filme (a Aula 10 achou 0,29 no MovieLens maior). Ela é compatível com MNAR, mas não prova (filmes bons também atraem público) |
+| 1.3 | Perfil dos metadados: idade, gênero e ocupação dos usuários; gêneros e ano dos filmes | ✅ | Gabriel | 71% masculino (usar ROC-AUC); idade mediana 31; student = 196. Anos concentrados em 1993–98; 50% dos filmes têm > 1 gênero; gêneros raros (Fantasy 22, Film-Noir 24, Western 27) terão AUC ruidosa. `figures/eda_metadados.png` |
 
 ## 2. Etapa 1: baselines e fatoração de matrizes
 
@@ -119,3 +119,4 @@ Anote aqui as decisões que afetam mais de uma tarefa, com data.
 | 29/11 | PPCA e VAE também são escolhidos pela NLL de validação (`sort_by`) | Aula 5 (log-densidade preditiva em validação); responde à pergunta do enunciado sobre RMSE × NLL |
 | 29/11 | Repetir os melhores modelos com várias sementes (2.6) e medir a estabilidade do espaço (4.6) | Pedido explícito da Aula 10 |
 | 27/11 | O notebook é commitado **sem saídas** até a execução final (tarefa 7.1) | Diffs limpos enquanto os dois integrantes trabalham |
+| 29/11 | Figuras do relatório são salvas pelo notebook em `figures/` (função `save_fig`) e commitadas | Quem escreve o relatório não precisa rodar o notebook |

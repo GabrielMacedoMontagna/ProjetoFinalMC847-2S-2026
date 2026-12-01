@@ -35,7 +35,13 @@ uv run --with jupyter jupyter lab
 
 No Jupyter, abra `unsupervised_assignment_2s2026.ipynb` e execute todas as células em ordem (*Run → Run All Cells*). Na primeira execução, o notebook baixa o MovieLens 100K para `data/`.
 
-As sementes aleatórias são fixadas com `set_seed(42)`, então as tabelas e as figuras devem sair iguais. Todos os modelos rodam em CPU, inclusive o VAE do código de referência, que não move os tensores para a GPU. A validação cruzada usa vários processos em paralelo (`N_JOBS = 6` no notebook); ajuste esse valor ao número de núcleos e à memória da máquina. Os resultados não dependem de `N_JOBS`. A execução completa do notebook leva cerca de 40 minutos num processador de 12 núcleos.
+Para executar o notebook inteiro pelo terminal, gravando as saídas no próprio arquivo:
+
+```bash
+uv run --with nbconvert jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 unsupervised_assignment_2s2026.ipynb
+```
+
+As sementes aleatórias são fixadas com `set_seed(42)`, então as tabelas e as figuras devem sair iguais. Todos os modelos rodam em CPU, inclusive o VAE do código de referência, que não move os tensores para a GPU. A validação cruzada usa vários processos em paralelo (`N_JOBS = 6` no notebook); ajuste esse valor ao número de núcleos e à memória da máquina. Os resultados não dependem de `N_JOBS`. A execução completa do notebook levou cerca de 61 minutos num processador de 12 núcleos com `N_JOBS = 6` (a maior parte na validação cruzada da fatoração e do PPCA). Depois do `uv sync` e do primeiro download dos dados, ela roda sem internet (`uv run --offline ...`).
 
 ## Dados
 

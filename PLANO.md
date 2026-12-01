@@ -70,7 +70,7 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 | 4.1 | Extrair os vetores de usuários (z_u) e de filmes (w_i) de cada modelo | ✅ | Gabriel | k=10 nos quatro modelos |
 | 4.2 | Projeções 2D com PCA e t-SNE, coloridas por metadados (idade, gênero, ocupação; gêneros, ano, popularidade) | ✅ | Gabriel | Popularidade é o mais visível; ilhas de filmes raros no t-SNE; sem gradiente de idade |
 | 4.3 | Medição **sem vazamento** (CV): Ridge → R² para variáveis contínuas; LogisticRegression → ROC-AUC para categorias | ✅ | Gabriel | Popularidade: R² 0,62 só no PCA (na MF, está na norma: Spearman 0,75); gêneros: PCA 0,71, PPCA 0,68, VAE 0,67 > só popularidade 0,62 > MF 0,60 |
-| 4.4 | Comparação entre espaços: correlação de distâncias e Jaccard dos k vizinhos mais próximos de cada filme (ou alinhamento de Procrustes) | ✅ | Gabriel | PPCA ≈ VAE (corr. distâncias 0,81); Jaccard 0,01–0,14 (aleatório 0,003). **Bug corrigido**: vetores nulos davam NaN no painel "filmes (todos)"; refazer na execução final |
+| 4.4 | Comparação entre espaços: correlação de distâncias e Jaccard dos k vizinhos mais próximos de cada filme (ou alinhamento de Procrustes) | ✅ | Gabriel | PPCA ≈ VAE (corr. distâncias 0,81 nos filmes com ≥ 50 notas; 0,73 em todos); Jaccard 0,01–0,14 (aleatório 0,003). Bug dos vetores nulos corrigido: 186 filmes excluídos da correlação |
 | 4.6 | **Estabilidade entre sementes**: treinar o mesmo modelo com sementes diferentes e medir o Jaccard dos vizinhos e o cosseno dos fatores alinhados | 🟡 | Gabriel | Coberto pela Etapa 3 só para o VAE linear (ARI e Jaccard entre 3 sementes, por β); para os outros modelos, não implementado — Aula 10: "No trabalho final, repitam o teste nos seus" |
 | 4.5 | Discussão: que informação cada espaço organiza melhor? | ✅ | Gabriel | Discussão no notebook e na Seção 4 do relatório |
 
@@ -96,13 +96,13 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 | 6.5 | Projeto do grupo | ~3 p. | ✅ | Gabriel | Escrita com os resultados |
 | 6.6 | Conclusões (achados, limitações, próximos passos) | ~1 p. | ✅ | Gabriel | Escrita com os resultados |
 | 6.7 | Referências: MovieLens, Schnabel et al. 2016, Rendle et al. 2020, bibliotecas usadas... | — | ✅ | Gabriel | 14 referências no relatório (thebibliography) |
-| 6.8 | Revisão final (páginas, figuras legíveis, tabelas com IC) | — | ⬜ | Gabriel | Falta: nomes/RAs, declaração de uso de ferramentas, painel "filmes (todos)" da Fig. de comparação após a execução final, compilar e conferir 10–15 páginas |
+| 6.8 | Revisão final (páginas, figuras legíveis, tabelas com IC) | — | 🟡 | Gabriel | PDF compilado (13 páginas, sem erros). Falta: nomes/RAs e a declaração de uso de ferramentas (em vermelho no PDF) |
 
 ## 7. Entrega
 
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
-| 7.1 | Rodar o notebook do zero (*Restart & Run All*) e commitar com as saídas | ⬜ | | |
+| 7.1 | Rodar o notebook do zero (*Restart & Run All*) e commitar com as saídas | ✅ | Gabriel | 30/11, 19h12–20h13 (61 min, offline, N_JOBS=6): 37 células, 0 erros; números iguais aos do relatório |
 | 7.2 | Clonar o repositório limpo e reproduzir com `uv sync` | ⬜ | | |
 | 7.3 | Submeter o PDF e o link do repositório até 30/11, às 23h59 | ⬜ | | |
 

@@ -103,7 +103,7 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 | # | Tarefa | Status | Resp. | Notas |
 |---|--------|--------|-------|-------|
 | 7.1 | Rodar o notebook do zero (*Restart & Run All*) e commitar com as saídas | ✅ | Gabriel | 30/11, 19h12–20h13 (61 min, offline, N_JOBS=6): 37 células, 0 erros; números iguais aos do relatório |
-| 7.2 | Clonar o repositório limpo e reproduzir com `uv sync` | ⬜ | | |
+| 7.2 | Clonar o repositório limpo e reproduzir com `uv sync` | ✅ | | 30/11: clone do commit 00f59d4, `uv sync --locked` sem erros, imports ok (torch com CUDA, cai para CPU sem GPU) |
 | 7.3 | Submeter o PDF e o link do repositório até 30/11, às 23h59 | ⬜ | | |
 
 ## Registro de decisões

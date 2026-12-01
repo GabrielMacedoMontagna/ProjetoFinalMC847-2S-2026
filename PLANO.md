@@ -96,7 +96,7 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 | 6.5 | Projeto do grupo | ~3 p. | ✅ | Escrita com os resultados |
 | 6.6 | Conclusões (achados, limitações, próximos passos) | ~1 p. | ✅ | Escrita com os resultados |
 | 6.7 | Referências: MovieLens, Schnabel et al. 2016, Rendle et al. 2020, bibliotecas usadas... | — | ✅ | 14 referências no relatório (thebibliography) |
-| 6.8 | Revisão final (páginas, figuras legíveis, tabelas com IC) | — | 🟡 | PDF compilado (13 páginas, sem erros). Falta: nomes/RAs e a declaração de uso de ferramentas (em vermelho no PDF) |
+| 6.8 | Revisão final (páginas, figuras legíveis, tabelas com IC) | — | ✅ | PDF final com 13 páginas, sem erros; nomes, RAs e declaração de uso de ferramentas preenchidos |
 
 ## 7. Entrega
 
@@ -104,7 +104,7 @@ Modelos: PCA com imputação, fatoração, PPCA e VAE (para filmes, VAE linear c
 |---|--------|--------|-------|
 | 7.1 | Rodar o notebook do zero (*Restart & Run All*) e commitar com as saídas | ✅ | 30/11, 19h12–20h13 (61 min, offline, N_JOBS=6): 37 células, 0 erros; números iguais aos do relatório |
 | 7.2 | Clonar o repositório limpo e reproduzir com `uv sync` | ✅ | 30/11: clone do commit 00f59d4, `uv sync --locked` sem erros, imports ok (torch com CUDA, cai para CPU sem GPU) |
-| 7.3 | Submeter o PDF e o link do repositório até 30/11, às 23h59 | ⬜ | |
+| 7.3 | Submeter o PDF e o link do repositório até 30/11, às 23h59 | ✅ | 30/11: enviado pelo Moodle um .zip com o relatório em PDF e o repositório |
 
 ## Registro de decisões
 
